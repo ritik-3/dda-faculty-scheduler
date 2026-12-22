@@ -68,6 +68,7 @@ The browser entry point remains `index.html`, but the first extraction pass move
 - `js/core/constants.js` and `js/core/utils.js`: shared constants and pure utility functions.
 - `js/core/validation.js`: state creation, backup normalization and schedule validation.
 - `js/domain/schedule.js`: schedule lookups, availability, eligibility, collision queries and stable faculty palette logic.
+- `js/features/copy-planner.js`: pure copy preview and conflict classification for the approved fill/keep/skip workflow.
 - `js/ui/feedback.js`: modal lifecycle and notification controller.
 - `css/app.css`: application stylesheet.
 
@@ -82,7 +83,7 @@ npm test
 npm run check
 ```
 
-The Node test suite covers the extracted pure schedule-domain helpers. Browser interaction and Firebase integration still require a browser test run with a test Firebase project or a controlled mock; passing unit tests do not establish cloud write safety.
+The Node test suite covers extracted schedule-domain helpers and copy-planner duplicate/conflict behaviour. The copy operation uses a Firebase Realtime Database transaction to compare the reviewed source state before writing, so a newer shared schedule aborts the copy instead of being overwritten. Other legacy save workflows still use the existing full-state write path and do not yet have multi-admin transaction protection. Browser interaction and Firebase integration still require a browser test run with a test Firebase project or a controlled mock; passing unit tests do not establish cloud write safety.
 
 Run the app through an HTTP server (not `file://`):
 
