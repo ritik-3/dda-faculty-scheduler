@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as schedule from "../js/domain/schedule.js";
+import { createCopyPlanner } from "../js/features/copy-planner.js";
 
 const state = {
   faculty: [{ id: "f1", name: "A", subjectIds: ["s1"] }, { id: "f2", name: "B", subjectIds: [] }],
@@ -42,4 +43,27 @@ test("logical session key ignores generated ID and batch order", () => {
 test("faculty palette is stable by ID", () => {
   const colors = [["a"], ["b"], ["c"]];
   assert.deepEqual(schedule.facultyPalette({ id: "f1" }, colors), schedule.facultyPalette({ id: "f1" }, colors));
+});
+
+
+test("copy planner skips an identical destination session", () => {
+  const copyState = { ...state, sessions: [
+    { id: "source", day: "Monday", time: 1, facultyId: "f1", subjectId: "s1", batchIds: ["b1"] },
+    { id: "existing", day: "Tuesday", time: 1, facultyId: "f1", subjectId: "s1", batchIds: ["b1"] }
+  ] };
+  const planner = createCopyPlanner({ getState: () => copyState, faculty:id=>schedule.faculty(copyState,id), batch:id=>schedule.batch(copyState,id), subject:id=>schedule.subject(copyState,id), eligibleSubjects:f=>schedule.eligibleSubjects(copyState,f), isAvailable:(f,d,t)=>schedule.isAvailable(copyState,f,d,t), logicalSessionKey:schedule.logicalSessionKey });
+  const preview = planner.buildCopyPreview("Monday", ["Tuesday"]);
+  assert.equal(preview.days[0].rows[0].result.status, "existing");
+});
+
+test("copy planner skips a faculty collision but preserves unrelated candidates", () => {
+  const copyState = { ...state, sessions: [
+    { id: "source1", day: "Monday", time: 1, facultyId: "f1", subjectId: "s1", batchIds: ["b1"] },
+    { id: "source2", day: "Monday", time: 2, facultyId: "f1", subjectId: "s1", batchIds: ["b2"] },
+    { id: "busy", day: "Tuesday", time: 1, facultyId: "f1", subjectId: "s1", batchIds: ["b2"] }
+  ] };
+  const planner = createCopyPlanner({ getState: () => copyState, faculty:id=>schedule.faculty(copyState,id), batch:id=>schedule.batch(copyState,id), subject:id=>schedule.subject(copyState,id), eligibleSubjects:f=>schedule.eligibleSubjects(copyState,f), isAvailable:(f,d,t)=>schedule.isAvailable(copyState,f,d,t), logicalSessionKey:schedule.logicalSessionKey });
+  const preview = planner.buildCopyPreview("Monday", ["Tuesday"]);
+  assert.equal(preview.days[0].rows[0].result.status, "conflict");
+  assert.equal(preview.days[0].rows[1].result.status, "ready");
 });
