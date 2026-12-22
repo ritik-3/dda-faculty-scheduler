@@ -56,3 +56,36 @@ py -m http.server 8000
 ```
 
 Then open `http://localhost:8000` in Chrome or Edge. This is only a local static-file server; it does not add a backend or send the schedule online. Keep the PowerShell window open while using the app.
+
+
+## Source architecture (modularization branch)
+
+The browser entry point remains `index.html`, but the first extraction pass moves shared responsibilities into native ES modules:
+
+- `js/config.js`: Firebase project configuration and administrator UID allow-list.
+- `js/services/firebase.js`: Firebase app, Authentication and Realtime Database initialization.
+- `js/services/schedule-storage.js`: local snapshot and Firebase persistence adapters.
+- `js/core/constants.js` and `js/core/utils.js`: shared constants and pure utility functions.
+- `js/core/validation.js`: state creation, backup normalization and schedule validation.
+- `js/domain/schedule.js`: schedule lookups, availability, eligibility, collision queries and stable faculty palette logic.
+- `js/ui/feedback.js`: modal lifecycle and notification controller.
+- `css/app.css`: application stylesheet.
+
+The existing timetable workflows remain in the entry-point orchestrator for this first migration pass. This is intentional: the module boundary is being introduced without changing the state schema, schedule rules or UI behaviour in the same change. Further extraction of view rendering and feature controllers should be done as separately testable slices.
+
+### Development checks
+
+Node.js 20 or newer is recommended. Run:
+
+```bash
+npm test
+npm run check
+```
+
+The Node test suite covers the extracted pure schedule-domain helpers. Browser interaction and Firebase integration still require a browser test run with a test Firebase project or a controlled mock; passing unit tests do not establish cloud write safety.
+
+Run the app through an HTTP server (not `file://`):
+
+```bash
+python -m http.server 8000
+```
