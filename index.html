@@ -163,6 +163,8 @@ const firebaseApp = initializeApp(firebaseConfig);
 const database = getDatabase(firebaseApp);
 const sharedScheduleRef = ref(database, "scheduler/state");
 const firebaseAuth = getAuth(firebaseApp);
+// Set this to the UID of the one admin account created in Firebase Authentication.
+const ADMIN_UID = "ADD_ADMIN_UID_HERE";
 
 (() => {
 'use strict';
@@ -183,7 +185,7 @@ let cloudStatusKnown = false;
 let cloudHasData = false;
 let firstCloudSnapshot = true;
 let cloudInitializationPending = false;
-function canEdit() { return isAdmin && cloudStatusKnown; }
+function canEdit() { return isAdmin && ADMIN_UID !== "ADD_ADMIN_UID_HERE" && cloudStatusKnown; }
 function setCloudStatus(message, stateName="") {
   const node = $('cloudStatus');
   if (!node) return;
@@ -193,8 +195,8 @@ function setCloudStatus(message, stateName="") {
 function updateAccessUI() {
   const editable = canEdit();
   document.querySelectorAll('.admin-only').forEach(node => { node.hidden = !editable; });
-  $('adminAuthBtn').textContent = isAdmin ? 'Sign out' : 'Admin sign in';
-  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || 'Admin account') : 'Sign in with the DDA admin account';
+  $('adminAuthBtn').textContent = currentAuthUser ? 'Sign out' : 'Admin sign in';
+  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || 'Admin account') : currentAuthUser ? 'Sign out of this unauthorized account' : 'Sign in with the DDA admin account';
   if (!editable && !$('view-manage').hidden) switchView('timetable');
   $('syncNote').textContent = editable
     ? 'Admin mode · changes sync automatically to all connected devices'
@@ -203,7 +205,12 @@ function updateAccessUI() {
   if (editable) renderManage();
 }
 async function initializeCloudFromLocal() {
-  if (!isAdmin || !cloudStatusKnown || cloudHasData || cloudInitializationPending) return;
+  if (!isAdmin || ADMIN_UID === "ADD_ADMIN_UID_HERE" || !cloudStatusKnown || cloudHasData || cloudInitializationPending) return;
+  const hasLocalSchedule = state.faculty.length || state.batches.length || state.subjects.length || state.sessions.length;
+  if (!hasLocalSchedule) {
+    setCloudStatus('Connected · ready for first schedule', 'success');
+    return;
+  }
   cloudInitializationPending = true;
   setCloudStatus('Publishing this device’s saved timetable…', 'pending');
   try {
@@ -408,7 +415,7 @@ function eligibleSubjects(f) { return f ? (f.subjectIds||[]).filter(id=>!!subjec
 function activeFaculty() { return state.faculty.filter(f=>eligibleSubjects(f).length>0); }
 let lastFocusedElement = null;
 function openAdminLogin() {
-  if (isAdmin) {
+  if (currentAuthUser) {
     signOut(firebaseAuth).catch(error => notify('Could not sign out. Please try again.'));
     return;
   }
@@ -861,11 +868,12 @@ $('resetBtn').onclick=()=>{
 };
 onAuthStateChanged(firebaseAuth, user => {
   currentAuthUser = user || null;
-  isAdmin = !!user;
+  isAdmin = !!user && ADMIN_UID !== 'ADD_ADMIN_UID_HERE' && user.uid === ADMIN_UID;
   if (isAdmin) setCloudStatus('Admin signed in · checking shared data…', 'pending');
+  else if (user) setCloudStatus('This account is not the configured admin', 'error');
   updateAccessUI();
   if (isAdmin && cloudStatusKnown && !cloudHasData) initializeCloudFromLocal();
-  if (!isAdmin) setCloudStatus(cloudStatusKnown ? (cloudHasData ? 'Live · View only' : 'Waiting for admin setup') : 'Connecting to shared timetable…', 'pending');
+  if (!isAdmin && !user) setCloudStatus(cloudStatusKnown ? (cloudHasData ? 'Live · View only' : 'Waiting for admin setup') : 'Connecting to shared timetable…', 'pending');
 });
 
 onValue(sharedScheduleRef, snapshot => {
