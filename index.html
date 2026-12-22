@@ -80,9 +80,7 @@ input[type=file]{display:none}
     <div class="top-actions">
       <span class="cloud-status" id="cloudStatus" data-state="pending">Connecting to shared timetable…</span>
       <button class="btn" id="adminAuthBtn" type="button">Admin sign in</button>
-      <button class="btn admin-only" id="demoBtn" hidden>Load demo data</button>
       <button class="btn" id="exportBtn">Export backup</button>
-      <button class="btn primary admin-only" id="quickAddBtn" hidden>＋ Add faculty</button>
     </div>
   </header>
 
@@ -102,7 +100,7 @@ input[type=file]{display:none}
       <div class="summary" id="summary"></div>
       <div class="scheduler-layout">
         <aside class="faculty-rail">
-          <div class="rail-title"><strong>Faculty</strong><button class="btn small admin-only" id="addFacultyQuick" hidden>＋ Add</button></div>
+          <div class="rail-title"><strong>Faculty</strong></div>
           <p class="hint">Drag a teacher onto a batch time slot.</p>
           <div class="faculty-list" id="facultyTiles"></div>
           <div class="faculty-legend" id="facultyLegend" aria-label="Faculty colour legend"></div>
@@ -134,7 +132,7 @@ input[type=file]{display:none}
       <div class="settings-grid">
         <div class="setting-card"><h3>Export backup</h3><p>Download faculty, batches, subjects, availability and timetable as a JSON file.</p><button class="btn primary" id="settingsExport">Download backup</button></div>
         <div class="setting-card admin-only" hidden><h3>Import backup</h3><p>Restore a previous backup. The current data will be replaced after confirmation.</p><button class="btn" id="importBtn">Choose backup file</button><input id="importFile" type="file" accept=".json,application/json"></div>
-        <div class="setting-card admin-only" hidden><h3>Load demo data</h3><p>Try the scheduler with sample faculty, batches and subjects.</p><button class="btn" id="settingsDemo">Load demo data</button></div>
+        <div class="setting-card admin-only" hidden><h3>Demo & testing</h3><p>Load sample faculty, batches and sessions for testing. This replaces the shared timetable for every connected device. Export a backup first.</p><button class="btn danger" id="settingsDemo">Replace schedule with demo data</button></div>
         <div class="setting-card admin-only" hidden><h3>Reset application</h3><p>Remove all saved data from this browser. This cannot be undone.</p><button class="btn danger" id="resetBtn">Reset all data</button></div>
       </div>
       <p class="footer-note">Tip: Export backups regularly. The timetable is shared through Firebase; only the signed-in admin can make changes.</p>
@@ -954,9 +952,17 @@ function importBackup(file){
   };
   reader.readAsText(file);
 }
+function openLoadDemoConfirmation(){
+  if(!canEdit())return;
+  const hasData=!!(state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length);
+  openModal(`<h3>Load demo data?</h3><p class="desc">This replaces the shared timetable with sample faculty, batches, subjects, availability and sessions. ${hasData?'Your current production schedule will be replaced.':'The current schedule is empty.'}</p><div class="setting-card" style="margin:12px 0"><strong>Before continuing</strong><p>Export a backup first if you may need the existing schedule. This action affects every connected device.</p></div><label class="check" style="margin-top:10px"><input type="checkbox" id="demoAcknowledge"> I understand this will replace the current shared schedule.</label><div class="modal-actions"><button type="button" class="btn" id="demoCancel">Cancel</button><button type="button" class="btn danger" id="demoConfirm" disabled>Continue</button></div>`);
+  $('demoCancel').onclick=closeModal;
+  $('demoAcknowledge').onchange=event=>{$('demoConfirm').disabled=!event.target.checked;};
+  $('demoConfirm').onclick=()=>{closeModal();loadDemo();};
+}
 function loadDemo(){
   if(!canEdit())return;
-  if((state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length) && !confirm('Replace the current scheduler data with demo data? Export a backup first if needed.'))return;
+  if(!window.confirm('Final confirmation: replace the shared timetable with demo data? This affects every connected device.'))return;
   const subjects=[{id:'sub_python',name:'Python'},{id:'sub_sql',name:'SQL'},{id:'sub_powerbi',name:'Power BI'},{id:'sub_excel',name:'Advanced Excel'}];
   state={version:CURRENT_VERSION,subjects,batches:[{id:'batch_01',name:'DDA 01'},{id:'batch_02',name:'DDA 02'},{id:'batch_03',name:'DDA 03'}],
     faculty:[{id:'faculty_ankit',name:'Ankit Dubey',subjectIds:['sub_python','sub_sql']},{id:'faculty_nitin',name:'Nitin Hanotiya',subjectIds:['sub_powerbi','sub_excel']},{id:'faculty_gagan',name:'Gagan Zarbade',subjectIds:['sub_python','sub_sql']}],availability:{},sessions:[]};
@@ -981,7 +987,7 @@ $('exportBtn').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
 $('settingsExport').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
 $('importBtn').onclick=()=>{if(canEdit())$('importFile').click();};
 $('importFile').onchange=event=>{const file=event.target.files?.[0];if(file)importBackup(file);event.target.value='';};
-$('demoBtn').onclick=loadDemo;$('settingsDemo').onclick=loadDemo;
+$('settingsDemo').onclick=openLoadDemoConfirmation;
 $('resetBtn').onclick=()=>{
   if(!canEdit())return;
   if(!confirm('Delete ALL shared scheduler data? This affects every connected device. Export a backup first if you may need it.'))return;
