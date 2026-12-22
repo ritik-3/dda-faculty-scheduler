@@ -84,6 +84,7 @@ import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/con
 import { formatHour, uid, esc } from "./js/core/utils.js";
 import { defaultState, validateAndNormalize } from "./js/core/validation.js";
 import { writeLocalSnapshot, writeSharedSnapshot } from "./js/services/schedule-storage.js";
+import * as scheduleDomain from "./js/domain/schedule.js";
 
 (() => {
 'use strict';
@@ -208,20 +209,16 @@ function save() {
   });
   return true;
 }
-function faculty(id) { return state.faculty.find(x=>x.id===id); }
-function batch(id) { return state.batches.find(x=>x.id===id); }
-function subject(id) { return state.subjects.find(x=>x.id===id); }
-function sessionFor(batchId, day, time) { return state.sessions.find(s=>s.day===day && s.time===time && s.batchIds.includes(batchId)); }
-function sessionsForBatchDay(batchId, day, excludeId=null) { return state.sessions.filter(s=>s.id!==excludeId && s.day===day && s.batchIds.includes(batchId)); }
-function isAvailable(f, day, time) { return !((state.availability[f.id]?.[day] || []).includes(time)); }
-function facultyBusy(fId, day, time, excludeId=null) { return state.sessions.some(s=>s.id!==excludeId && s.day===day && s.time===time && s.facultyId===fId); }
-function eligibleSubjects(f) { return f ? (f.subjectIds||[]).filter(id=>!!subject(id)) : []; }
-function activeFaculty() { return state.faculty.filter(f=>eligibleSubjects(f).length>0); }
-function facultyPalette(f) {
-  const id=String(f?.id||'unassigned');let hash=0;
-  for(let i=0;i<id.length;i++) hash=(hash*31+id.charCodeAt(i))>>>0;
-  return COLORS[hash%COLORS.length];
-}
+function faculty(id) { return scheduleDomain.faculty(state,id); }
+function batch(id) { return scheduleDomain.batch(state,id); }
+function subject(id) { return scheduleDomain.subject(state,id); }
+function sessionFor(batchId,day,time) { return scheduleDomain.sessionFor(state,batchId,day,time); }
+function sessionsForBatchDay(batchId,day,excludeId=null) { return scheduleDomain.sessionsForBatchDay(state,batchId,day,excludeId); }
+function isAvailable(f,day,time) { return scheduleDomain.isAvailable(state,f,day,time); }
+function facultyBusy(fId,day,time,excludeId=null) { return scheduleDomain.facultyBusy(state,fId,day,time,excludeId); }
+function eligibleSubjects(f) { return scheduleDomain.eligibleSubjects(state,f); }
+function activeFaculty() { return scheduleDomain.activeFaculty(state); }
+function facultyPalette(f) { return scheduleDomain.facultyPalette(f,COLORS); }
 function setCompactMode(enabled) {
   compactMode=!!enabled;
   try { localStorage.setItem('ddaSchedulerCompact',compactMode?'1':'0'); } catch (error) {}
@@ -346,14 +343,7 @@ function renderFacultyTiles() {
 }
 
 let copySchedulePreview = null;
-function logicalSessionKey(session) {
-  return JSON.stringify({
-    batchIds:[...(session.batchIds||[])].sort(),
-    time:Number(session.time),
-    facultyId:session.facultyId||null,
-    subjectId:session.subjectId||null
-  });
-}
+function logicalSessionKey(session) { return scheduleDomain.logicalSessionKey(session); }
 function copyConflictReasons(candidate, day, plannedSessions) {
   const reasons=[];
   const batchIds=Array.isArray(candidate.batchIds)?candidate.batchIds:[];
