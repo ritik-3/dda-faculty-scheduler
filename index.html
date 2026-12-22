@@ -144,42 +144,14 @@ input[type=file]{display:none}
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyByBgZbsjHVlV9dGP-gamQELmEXkZMXwgM",
-  authDomain: "dda-faculty-scheduler.firebaseapp.com",
-  databaseURL: "https://dda-faculty-scheduler-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "dda-faculty-scheduler",
-  storageBucket: "dda-faculty-scheduler.firebasestorage.app",
-  messagingSenderId: "478443207906",
-  appId: "1:478443207906:web:1d679d94e8274072a272bb"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const database = getDatabase(firebaseApp);
-const sharedScheduleRef = ref(database, "scheduler/state");
-const firebaseAuth = getAuth(firebaseApp);
-// Only these Firebase Authentication UIDs can edit the shared scheduler.
-const ADMIN_UIDS = new Set([
-  "2KaAYTOSPCX5mPgskAR9JAkw10M2",
-  "xs7Ltl1Dc1UJuZmMmCICgJ0l4Zz1"
-]);
+import { database, sharedScheduleRef, firebaseAuth, onValue, set, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./js/services/firebase.js";
+import { ADMIN_UIDS } from "./js/config.js";
+import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
+import { formatHour, uid, esc } from "./js/core/utils.js";
 
 (() => {
 'use strict';
 
-const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const TIMES = Array.from({length: 11}, (_, i) => ({ start: 11 + i, end: 12 + i, label: `${formatHour(11+i)}–${formatHour(12+i)}` }));
-const STORAGE_KEY = 'ddaSchedulerData';
-const CURRENT_VERSION = 2;
-const COLORS = [
-  ['#efedff','#5749b3','#8b7cf6'], ['#fff2cf','#765600','#e5b53d'],
-  ['#e1f4eb','#176b4d','#48a77e'], ['#e2edff','#315b99','#6d9de3'],
-  ['#ffe8e7','#9b4545','#df8580'], ['#f4e7f5','#814a87','#b77cbd']
-];
 const $ = id => document.getElementById(id);
 let currentAuthUser = null;
 let isAdmin = false;
@@ -237,9 +209,6 @@ function formatHour(hour) {
 }
 function uid(prefix) { return `${prefix}_${Math.random().toString(36).slice(2,10)}`; }
 function defaultState() { return { version: CURRENT_VERSION, faculty: [], batches: [], subjects: [], availability: {}, sessions: [] }; }
-function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-}
 function setStorageWarning(message='') {
   const node = $('storageWarning');
   if (!node) return;
