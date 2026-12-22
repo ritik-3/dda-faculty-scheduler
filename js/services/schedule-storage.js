@@ -1,4 +1,4 @@
-import { set } from "../services/firebase.js";
+import { set } from "./firebase.js";
 
 export function writeLocalSnapshot(storageKey, state) {
   try {
