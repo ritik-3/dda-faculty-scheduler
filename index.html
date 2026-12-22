@@ -37,22 +37,22 @@ button,input,select{font:inherit} button{cursor:pointer}
 .faculty-tile:hover{transform:translateY(-1px);box-shadow:0 5px 14px #25254a12}.faculty-tile:active{cursor:grabbing}
 .faculty-tile.dragging{opacity:.45}.faculty-name{font-weight:700;font-size:12px}.faculty-subjects{font-size:10px;color:var(--muted);margin-top:2px}
 .faculty-status{font-size:10px;margin-top:6px;color:var(--green)}.faculty-status.busy{color:#ad7b18}
-.grid-wrap{overflow:auto;padding:14px;min-width:0}
+.grid-wrap{overflow:auto;padding:14px;min-width:0;max-height:calc(100vh - 235px);overscroll-behavior:contain;scrollbar-gutter:stable}
 .grid-note{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:var(--muted);font-size:11px}
 .timetable{border-collapse:separate;border-spacing:4px;width:100%;min-width:1000px;table-layout:fixed}
-.timetable th{font-size:10px;color:#818698;font-weight:650;padding:7px 3px;text-align:center;white-space:nowrap}
-.timetable th:first-child{width:110px;text-align:left;padding-left:8px;position:sticky;left:0;background:#fff;z-index:2}
+.timetable th{font-size:10px;color:#666d80;font-weight:700;padding:9px 3px;text-align:center;white-space:nowrap;position:sticky;top:0;z-index:3;background:#fff;box-shadow:0 1px 0 var(--line)}
+.timetable th:first-child{width:110px;text-align:left;padding-left:8px;position:sticky;left:0;top:0;background:#fff;z-index:5;box-shadow:2px 1px 0 var(--line)}
 .timetable td{height:78px;vertical-align:top;background:#f8f9fc;border:1px solid #eef0f5;border-radius:9px;padding:5px;position:relative}
-.timetable td.batch-name{background:#fff;border:0;vertical-align:middle;font-weight:700;font-size:12px;position:sticky;left:0;z-index:1}.batch-meta{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:3px;white-space:nowrap}
+.timetable td.batch-name{background:#fff;border:0;vertical-align:middle;font-weight:700;font-size:12px;position:sticky;left:0;z-index:2;box-shadow:2px 0 0 #e8eaf1}.batch-meta{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:3px;white-space:nowrap}
 .slot{height:100%;min-height:64px;border:1px dashed transparent;border-radius:7px;padding:5px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:.12s;position:relative}
 .slot.empty:hover,.slot.drag-over{border-color:#aaa0ff;background:#f1efff}
-.slot.empty{color:#b0b4c1;align-items:center;font-size:10px}
+.slot.empty{color:#858b9d;align-items:center;font-size:15px;font-weight:650;background:#f3f4fa;border:1px dashed #dfe2ec;min-height:68px}.slot.empty:hover,.slot.empty:focus-visible{color:var(--violet);background:#f0eeff;border-color:#9b91f4}
 .slot.assigned{border:0;align-items:flex-start;text-align:left;background:var(--slot-bg,#efedff);color:var(--slot-ink,#5749b3)}
 .slot.assigned:hover{filter:saturate(1.12);outline:2px solid #ffffff;box-shadow:0 0 0 2px var(--slot-ink)}
 .slot .teacher{font-size:11px;font-weight:750;line-height:1.2}.slot .subject{font-size:10px;opacity:.85;line-height:1.2}.slot .merged{font-size:9px;font-weight:700;opacity:.8}
-.slot .remove{position:absolute;right:4px;top:3px;border:0;background:#fff9;border-radius:5px;width:18px;height:18px;line-height:16px;color:inherit;font-size:13px;display:none}.slot:hover .remove{display:block}
+.slot .remove{position:absolute;right:4px;top:3px;border:0;background:#fff;border-radius:5px;width:22px;height:22px;line-height:20px;color:inherit;font-size:15px;display:none;box-shadow:0 1px 4px #20233322}.slot:hover .remove,.slot:focus-within .remove{display:block}.slot .remove:focus-visible{display:block;outline:2px solid var(--violet);outline-offset:1px}
 .pending-dot{display:inline-block;width:6px;height:6px;background:#e0a72e;border-radius:50%;margin-right:4px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:10px}.legend span{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:3px;background:#ddd}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:10px}.grid-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.mode-toggle{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:9px;background:#fff}.mode-toggle button{border:0;background:transparent;border-radius:6px;padding:5px 8px;color:var(--muted);font-size:11px;font-weight:700}.mode-toggle button.active{background:var(--violet-soft);color:var(--violet)}.timetable.compact td{height:54px;padding:3px}.timetable.compact .slot{min-height:46px;padding:3px;gap:2px}.timetable.compact .slot .teacher{font-size:10px}.timetable.compact .slot .subject{font-size:9px}.timetable.compact .slot .merged{font-size:8px}.timetable.compact td.batch-name{font-size:11px}.timetable.compact .batch-meta{font-size:9px}.faculty-tile{padding:7px 8px}.faculty-legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin:8px 0 0;color:var(--muted);font-size:10px}.faculty-legend span{display:inline-flex;align-items:center;gap:4px}.faculty-legend i{width:7px;height:7px;border-radius:2px;display:inline-block}.legend span{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:3px;background:#ddd}
 .manage-wrap{padding:17px}.manage-tabs{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap}.manage-tabs button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font-weight:650;color:#6d7282}.manage-tabs button.active{background:var(--violet-soft);border-color:#d9d4ff;color:var(--violet)}
 .manage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.manage-head h3{margin:0;font-size:15px}
 .data-list{display:flex;flex-direction:column;gap:8px}.data-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:10px;padding:11px 12px}.data-row strong{font-size:13px}.data-row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}.row-actions{display:flex;gap:5px}
@@ -107,7 +107,7 @@ input[type=file]{display:none}
           <div class="faculty-list" id="facultyTiles"></div>
         </aside>
         <div class="grid-wrap">
-          <div class="grid-note"><span id="syncNote">Shared timetable · updates automatically across devices</span><button class="btn small admin-only" id="mergeModeBtn" hidden>Merge batches</button></div>
+          <div class="grid-note"><span id="syncNote">Shared timetable · updates automatically across devices</span><div class="grid-tools"><div class="mode-toggle" role="group" aria-label="Timetable density"><button type="button" id="normalModeBtn" class="active" aria-pressed="true">Normal</button><button type="button" id="compactModeBtn" aria-pressed="false">Compact</button></div><button class="btn small admin-only" id="mergeModeBtn" hidden>Merge batches</button></div></div>
           <div id="tableHost"></div>
           <div class="legend"><span><i class="dot" style="background:#efedff"></i> Assigned class</span><span><i class="dot" style="background:#f8f9fc;border:1px solid #ddd"></i> Empty slot</span><span><i class="dot" style="background:#fff0c8"></i> Shared class</span></div>
         </div>
@@ -377,6 +377,8 @@ function loadState() {
 }
 let state = loadState();
 let selectedDay = 0;
+let compactMode = false;
+try { compactMode = localStorage.getItem('ddaSchedulerCompact') === '1'; } catch (error) {}
 let mergeMode = false;
 let selectedCells = [];
 let manageTab = 'faculty';
@@ -416,6 +418,20 @@ function isAvailable(f, day, time) { return !((state.availability[f.id]?.[day] |
 function facultyBusy(fId, day, time, excludeId=null) { return state.sessions.some(s=>s.id!==excludeId && s.day===day && s.time===time && s.facultyId===fId); }
 function eligibleSubjects(f) { return f ? (f.subjectIds||[]).filter(id=>!!subject(id)) : []; }
 function activeFaculty() { return state.faculty.filter(f=>eligibleSubjects(f).length>0); }
+function facultyPalette(f) {
+  const id=String(f?.id||'unassigned');let hash=0;
+  for(let i=0;i<id.length;i++) hash=(hash*31+id.charCodeAt(i))>>>0;
+  return COLORS[hash%COLORS.length];
+}
+function setCompactMode(enabled) {
+  compactMode=!!enabled;
+  try { localStorage.setItem('ddaSchedulerCompact',compactMode?'1':'0'); } catch (error) {}
+  $('normalModeBtn').classList.toggle('active',!compactMode);
+  $('compactModeBtn').classList.toggle('active',compactMode);
+  $('normalModeBtn').setAttribute('aria-pressed',String(!compactMode));
+  $('compactModeBtn').setAttribute('aria-pressed',String(compactMode));
+  $('tableHost').querySelector('.timetable')?.classList.toggle('compact',compactMode);
+}
 let lastFocusedElement = null;
 function openAdminLogin() {
   if (currentAuthUser) {
@@ -512,8 +528,8 @@ function renderFacultyTiles() {
     host.innerHTML = `<div class="empty-state" style="padding:18px 8px;grid-column:1/-1"><strong>No faculty yet</strong><span>Add faculty in Manage to begin.</span></div>`;
     return;
   }
-  host.innerHTML = state.faculty.map((f,index)=>{
-    const palette = COLORS[index%COLORS.length];
+  host.innerHTML = state.faculty.map(f=>{
+    const palette = facultyPalette(f);
     const assigned = state.sessions.filter(s=>s.day===DAYS[selectedDay] && s.facultyId===f.id).length;
     const unavailable = (state.availability[f.id]?.[DAYS[selectedDay]]||[]).length;
     const free = TIMES.length-unavailable-assigned;
@@ -531,43 +547,47 @@ function renderTimetable() {
   renderDays();renderSummary();renderFacultyTiles();
   const host=$('tableHost');
   if(!state.batches.length){host.innerHTML=`<div class="empty-state"><strong>No batches added</strong>Add your first batch from the Manage section.</div>`;updateMergeButton();return;}
-  let html=`<table class="timetable"><thead><tr><th>Batch</th>${TIMES.map(t=>`<th>${t.label}</th>`).join('')}</tr></thead><tbody>`;
-  const dailyCounts=getDayCounts(DAYS[selectedDay]);
-  state.batches.forEach(b=>{
+  const day=DAYS[selectedDay],batchIndex=new Map(state.batches.map((b,i)=>[b.id,i]));
+  const skip=new Set(),sharedByStart=new Map();
+  for(let time=0;time<TIMES.length;time++){
+    state.sessions.filter(s=>s.day===day&&s.time===time&&s.batchIds.length>1).forEach(session=>{
+      const indexes=session.batchIds.map(id=>batchIndex.get(id)).filter(Number.isInteger).sort((x,y)=>x-y);
+      if(indexes.length<2)return;
+      if(indexes.every((v,i)=>i===0||v===indexes[i-1]+1)){
+        sharedByStart.set(`${indexes[0]}:${time}`,{session,rowSpan:indexes.length});
+        indexes.slice(1).forEach(index=>skip.add(`${index}:${time}`));
+      }
+    });
+  }
+  let html=`<table class="timetable ${compactMode?'compact':''}"><thead><tr><th>Batch</th>${TIMES.map(t=>`<th>${t.label}</th>`).join('')}</tr></thead><tbody>`;
+  const dailyCounts=getDayCounts(day);
+  state.batches.forEach((b,rowIndex)=>{
     const count=dailyCounts.get(b.id)||0;
     html+=`<tr><td class="batch-name">${esc(b.name)}<span class="batch-meta">${count}/2 classes</span></td>`;
     TIMES.forEach((slot,time)=>{
-      const session=sessionFor(b.id,DAYS[selectedDay],time);
+      if(skip.has(`${rowIndex}:${time}`))return;
+      const shared=sharedByStart.get(`${rowIndex}:${time}`);
+      const session=shared?.session||sessionFor(b.id,day,time),rowSpan=shared?.rowSpan||1;
       const selected=selectedCells.some(cell=>cell.batchId===b.id&&cell.time===time);
       if(session){
-        const f=faculty(session.facultyId),sub=subject(session.subjectId);
-        const fi=Math.max(0,state.faculty.findIndex(x=>x.id===session.facultyId));
-        const palette=COLORS[fi%COLORS.length];
-        const incomplete=!session.facultyId||!session.subjectId;
-        const merged=session.batchIds.length>1;
-        const background=incomplete?'#f0f1f5':merged?'#fff0c8':palette[0];
-        const ink=incomplete?'#646a7a':merged?'#795800':palette[1];
-        html+=`<td><div class="slot assigned ${selected?'selected':''}" data-bid="${esc(b.id)}" data-time="${time}" data-sid="${esc(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace">
+        const f=faculty(session.facultyId),sub=subject(session.subjectId),palette=facultyPalette(f);
+        const incomplete=!session.facultyId||!session.subjectId,merged=session.batchIds.length>1;
+        const background=incomplete?'#f0f1f5':merged?'#fff0c8':palette[0],ink=incomplete?'#646a7a':merged?'#795800':palette[1];
+        html+=`<td ${rowSpan>1?`rowspan="${rowSpan}"`:''}><div class="slot assigned ${selected?'selected':''}" data-bid="${esc(b.id)}" data-time="${time}" data-sid="${esc(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace">
           <span class="teacher">${esc(f?.name||'Unassigned')}</span><span class="subject">${esc(sub?.name||'Choose subject')}</span>
-          ${merged?`<span class="merged">↔ ${session.batchIds.length} batches</span>`:''}
+          ${merged?`<span class="merged">Shared · ${session.batchIds.length} batches</span>`:''}
           ${canEdit()?`<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${esc(session.id)}">×</button>`:''}</div></td>`;
-      } else {
-        html+=`<td><div class="slot empty ${selected?'drag-over':''}" data-bid="${esc(b.id)}" data-time="${time}">${mergeMode?'Select':'＋'}</div></td>`;
+      }else{
+        html+=`<td><div class="slot empty ${selected?'drag-over':''}" data-bid="${esc(b.id)}" data-time="${time}" title="${canEdit()?'Add class':'Empty time slot'}" aria-label="${canEdit()?'Add class':'Empty time slot'}">${mergeMode?'Select':'＋'}</div></td>`;
       }
     });
     html+='</tr>';
   });
-  html+='</tbody></table>';
-  host.innerHTML=html;
+  html+='</tbody></table>';host.innerHTML=html;
   host.querySelectorAll('.slot').forEach(slot=>{
     slot.addEventListener('dragover',event=>{if(!canEdit())return;event.preventDefault();slot.classList.add('drag-over');});
     slot.addEventListener('dragleave',()=>slot.classList.remove('drag-over'));
-    slot.addEventListener('drop',event=>{
-      if(!canEdit())return;
-      event.preventDefault();slot.classList.remove('drag-over');
-      const id=event.dataTransfer.getData('text/plain')||draggedFacultyId;
-      if(id)assignFaculty(slot.dataset.bid,Number(slot.dataset.time),id);
-    });
+    slot.addEventListener('drop',event=>{if(!canEdit())return;event.preventDefault();slot.classList.remove('drag-over');const id=event.dataTransfer.getData('text/plain')||draggedFacultyId;if(id)assignFaculty(slot.dataset.bid,Number(slot.dataset.time),id);});
     slot.addEventListener('click',event=>{
       if(!canEdit()){notify('View-only mode · ask the DDA admin to make changes.');return;}
       if(event.target.closest('.remove'))return;
@@ -578,7 +598,7 @@ function renderTimetable() {
     });
   });
   host.querySelectorAll('[data-remove]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();removeSession(button.dataset.remove);}));
-  updateMergeButton();
+  updateMergeButton();setCompactMode(compactMode);
 }
 function updateMergeButton() {
   const button=$('mergeModeBtn');
@@ -857,6 +877,8 @@ function loadDemo(){
 }
 
 $('adminAuthBtn').onclick=openAdminLogin;
+$('normalModeBtn').onclick=()=>setCompactMode(false);
+$('compactModeBtn').onclick=()=>setCompactMode(true);
 $('quickAddBtn').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
 $('addFacultyQuick').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
 $('exportBtn').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
