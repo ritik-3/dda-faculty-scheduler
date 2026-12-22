@@ -983,8 +983,6 @@ $('adminAuthBtn').onclick=openAdminLogin;
 $('copyDaysBtn').onclick=openCopyScheduleModal;
 $('normalModeBtn').onclick=()=>setCompactMode(false);
 $('compactModeBtn').onclick=()=>setCompactMode(true);
-$('quickAddBtn').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
-$('addFacultyQuick').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
 $('exportBtn').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
 $('settingsExport').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
 $('importBtn').onclick=()=>{if(canEdit())$('importFile').click();};
