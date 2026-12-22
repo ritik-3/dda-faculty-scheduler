@@ -163,8 +163,11 @@ const firebaseApp = initializeApp(firebaseConfig);
 const database = getDatabase(firebaseApp);
 const sharedScheduleRef = ref(database, "scheduler/state");
 const firebaseAuth = getAuth(firebaseApp);
-// Set this to the UID of the one admin account created in Firebase Authentication.
-const ADMIN_UID = "ADD_ADMIN_UID_HERE";
+// Only these Firebase Authentication UIDs can edit the shared scheduler.
+const ADMIN_UIDS = new Set([
+  "2KaAYTOSPCX5mPgskAR9JAkw10M2",
+  "xs7Ltl1Dc1UJuZmMmCICgJ0l4Zz1"
+]);
 
 (() => {
 'use strict';
@@ -185,7 +188,7 @@ let cloudStatusKnown = false;
 let cloudHasData = false;
 let firstCloudSnapshot = true;
 let cloudInitializationPending = false;
-function canEdit() { return isAdmin && ADMIN_UID !== "ADD_ADMIN_UID_HERE" && cloudStatusKnown; }
+function canEdit() { return isAdmin && cloudStatusKnown; }
 function setCloudStatus(message, stateName="") {
   const node = $('cloudStatus');
   if (!node) return;
@@ -205,7 +208,7 @@ function updateAccessUI() {
   if (editable) renderManage();
 }
 async function initializeCloudFromLocal() {
-  if (!isAdmin || ADMIN_UID === "ADD_ADMIN_UID_HERE" || !cloudStatusKnown || cloudHasData || cloudInitializationPending) return;
+  if (!isAdmin || !cloudStatusKnown || cloudHasData || cloudInitializationPending) return;
   const hasLocalSchedule = state.faculty.length || state.batches.length || state.subjects.length || state.sessions.length;
   if (!hasLocalSchedule) {
     setCloudStatus('Connected · ready for first schedule', 'success');
@@ -868,7 +871,7 @@ $('resetBtn').onclick=()=>{
 };
 onAuthStateChanged(firebaseAuth, user => {
   currentAuthUser = user || null;
-  isAdmin = !!user && ADMIN_UID !== 'ADD_ADMIN_UID_HERE' && user.uid === ADMIN_UID;
+  isAdmin = !!user && ADMIN_UIDS.has(user.uid);
   if (isAdmin) setCloudStatus('Admin signed in · checking shared data…', 'pending');
   else if (user) setCloudStatus('This account is not the configured admin', 'error');
   updateAccessUI();
