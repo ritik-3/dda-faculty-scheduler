@@ -83,7 +83,7 @@ import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
 import { defaultState, validateAndNormalize } from "./js/core/validation.js";
-import { writeLocalSnapshot, writeSharedSnapshot } from "./js/services/schedule-storage.js";
+import { writeLocalSnapshot, writeSharedSnapshot, commitSharedSnapshot } from "./js/services/schedule-storage.js";
 import * as scheduleDomain from "./js/domain/schedule.js";
 import { createUiFeedback } from "./js/ui/feedback.js";
 
@@ -387,8 +387,11 @@ function openCopyScheduleModal() {
     renderCopyPreview(copySchedulePreview);
   };
 }
-function executeScheduleCopy(preview) {
+let copyInProgress = false;
+async function executeScheduleCopy(preview) {
+  if(copyInProgress) return;
   if(!canEdit()){notify('Administrator access is required.');return;}
+  const expectedState=JSON.parse(JSON.stringify(state));
   if(JSON.stringify(state)!==preview.stateSnapshot){notify('The schedule changed while the preview was open. Please review the copy again.');openCopyScheduleModal();return;}
   const additions=[];
   for(const day of preview.days){
@@ -403,12 +406,26 @@ function executeScheduleCopy(preview) {
     }
   }
   if(!additions.length){closeModal();notify('No new sessions to copy.');return;}
-  const previous=state;
-  state={...state,sessions:[...state.sessions,...additions]};
-  if(!save()){state=previous;return;}
-  closeModal();renderTimetable();renderManage();
-  const perDay=preview.days.map(d=>`${d.day}: ${additions.filter(s=>s.day===d.day).length}`).join(' · ');
-  notify(`Copied ${additions.length} sessions. ${perDay}`);
+  copyInProgress=true;
+  const nextState={...expectedState,sessions:[...expectedState.sessions,...additions]};
+  setCloudStatus('Saving copied sessions…','pending');
+  try {
+    const result=await commitSharedSnapshot(sharedScheduleRef,expectedState,nextState);
+    if(!result.committed){setCloudStatus('Schedule changed elsewhere','error');notify('Another administrator changed the schedule. Nothing was copied; review the latest schedule.');closeModal();return;}
+    state=validateAndNormalize(result.snapshot).state;
+    const localResult=writeLocalSnapshot(STORAGE_KEY,state);
+    if(!localResult.ok)setStorageWarning('Cloud copy succeeded, but the browser backup could not be updated. Export a backup.');
+    else setStorageWarning('');
+    cloudHasData=true;
+    setCloudStatus('All devices synced','success');
+    closeModal();renderTimetable();renderManage();
+    const perDay=preview.days.map(d=>`${d.day}: ${additions.filter(s=>s.day===d.day).length}`).join(' · ');
+    notify(`Copied ${additions.length} sessions. ${perDay}`);
+  } catch(error) {
+    setCloudStatus('Cloud sync failed','error');
+    setStorageWarning('The copy was not confirmed by Firebase. No success was reported. Check connectivity and reload the shared schedule.');
+    notify('Could not save the copied sessions. No success was reported.');
+  } finally { copyInProgress=false; }
 }
 function renderTimetable() {
   renderDays();renderSummary();renderFacultyTiles();
