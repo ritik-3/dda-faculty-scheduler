@@ -26,7 +26,7 @@ button,input,select{font:inherit} button{cursor:pointer}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 15px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .toolbar h2{font-size:15px;margin:0}.toolbar .sub{font-size:11px;color:var(--muted);margin-top:1px}
-.day-pills{display:flex;gap:5px;flex-wrap:wrap}.day-pills button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;color:#6e7282;font-weight:650;font-size:12px}.day-pills button.active{background:var(--violet-soft);border-color:#d9d4ff;color:var(--violet)}
+.day-pills{display:flex;gap:5px;flex-wrap:wrap}.day-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.copy-day-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.copy-day-option{display:flex;align-items:center;gap:7px;padding:9px;border:1px solid var(--line);border-radius:9px;font-size:12px}.copy-preview-list{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto}.copy-preview-day{border:1px solid var(--line);border-radius:10px;padding:10px}.copy-preview-day h4{margin:0 0 7px;font-size:12px}.copy-preview-row{font-size:11px;color:var(--muted);padding:4px 0;border-top:1px solid #f0f1f5}.copy-preview-row strong{color:var(--ink)}.copy-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.copy-summary>div{background:#f7f7fb;border-radius:9px;padding:9px}.copy-summary strong{display:block;font-size:18px}.copy-summary span{font-size:10px;color:var(--muted)}.day-pills button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;color:#6e7282;font-weight:650;font-size:12px}.day-pills button.active{background:var(--violet-soft);border-color:#d9d4ff;color:var(--violet)}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(100px,1fr));gap:8px;padding:9px 15px;border-bottom:1px solid var(--line)}
 .stat{padding:7px 10px;background:#fafaff;border:1px solid #f0eff8;border-radius:9px}.stat strong{display:block;font-size:18px;line-height:1.15;letter-spacing:-.4px}.stat span{font-size:10px;color:var(--muted)}
 .scheduler-layout{display:grid;grid-template-columns:235px;grid-template-columns:235px minmax(0,1fr);min-height:430px}
@@ -97,7 +97,7 @@ input[type=file]{display:none}
     <section class="panel">
       <div class="toolbar">
         <div><h2>Weekly timetable</h2><div class="sub">Repeats every week · Monday to Saturday · 11 AM–10 PM</div></div>
-        <div class="day-pills" id="dayPills"></div>
+        <div class="day-controls"><div class="day-pills" id="dayPills"></div><button class="btn small admin-only" id="copyDaysBtn" hidden type="button">Copy to other days</button></div>
       </div>
       <div class="summary" id="summary"></div>
       <div class="scheduler-layout">
@@ -546,6 +546,98 @@ function renderFacultyTiles() {
     tile.addEventListener('dragend',()=>{draggedFacultyId=null;tile.classList.remove('dragging');});
   });
 }
+
+let copySchedulePreview = null;
+function logicalSessionKey(session) {
+  return JSON.stringify({
+    batchIds:[...(session.batchIds||[])].sort(),
+    time:Number(session.time),
+    facultyId:session.facultyId||null,
+    subjectId:session.subjectId||null
+  });
+}
+function copyConflictReasons(candidate, day, plannedSessions) {
+  const reasons=[];
+  const batchIds=Array.isArray(candidate.batchIds)?candidate.batchIds:[];
+  if(!batchIds.length || batchIds.some(id=>!batch(id))) reasons.push('One or more batches no longer exist.');
+  if(candidate.facultyId && !faculty(candidate.facultyId)) reasons.push('Assigned faculty no longer exists.');
+  if(candidate.subjectId && !subject(candidate.subjectId)) reasons.push('Assigned subject no longer exists.');
+  const f=faculty(candidate.facultyId);
+  if(candidate.facultyId && candidate.subjectId && f && !eligibleSubjects(f).includes(candidate.subjectId)) reasons.push('Faculty is not eligible to teach this subject.');
+  if(f && !isAvailable(f,day,candidate.time)) reasons.push('Faculty is unavailable on this day and time.');
+  const targetSessions=[...state.sessions.filter(s=>s.day===day),...plannedSessions];
+  const duplicate=targetSessions.some(s=>logicalSessionKey(s)===logicalSessionKey(candidate));
+  if(duplicate) return {status:'existing',reasons:['An identical session already exists.']};
+  for(const id of batchIds){
+    if(targetSessions.some(s=>s.time===candidate.time && s.batchIds.includes(id))) reasons.push(`${batch(id)?.name||'A batch'} already has a class at this time.`);
+    const count=targetSessions.filter(s=>s.batchIds.includes(id)).length;
+    if(count>=2) reasons.push(`${batch(id)?.name||'A batch'} already has two classes that day.`);
+  }
+  if(candidate.facultyId && targetSessions.some(s=>s.time===candidate.time && s.facultyId===candidate.facultyId)) reasons.push(`${f?.name||'Faculty'} is already teaching at this time.`);
+  return {status:reasons.length?'conflict':'ready',reasons:[...new Set(reasons)]};
+}
+function buildCopyPreview(sourceDay,targetDays) {
+  const source=state.sessions.filter(s=>s.day===sourceDay);
+  const preview=[];
+  for(const day of targetDays){
+    const planned=[],rows=[];
+    for(const session of source){
+      const candidate={...session,day};
+      const result=copyConflictReasons(candidate,day,planned);
+      rows.push({sourceId:session.id,day,session,result});
+      if(result.status==='ready') planned.push(candidate);
+    }
+    preview.push({day,rows});
+  }
+  return {sourceDay,targetDays:[...targetDays],sourceIds:source.map(s=>s.id),stateSnapshot:JSON.stringify(state),days:preview};
+}
+function renderCopyPreview(preview) {
+  const all=preview.days.flatMap(d=>d.rows);
+  const ready=all.filter(x=>x.result.status==='ready').length;
+  const existing=all.filter(x=>x.result.status==='existing').length;
+  const conflicts=all.filter(x=>x.result.status==='conflict').length;
+  const dayHtml=preview.days.map(day=>`<div class="copy-preview-day"><h4>${esc(day.day)} · ${day.rows.filter(r=>r.result.status==='ready').length} ready · ${day.rows.filter(r=>r.result.status==='existing').length} existing · ${day.rows.filter(r=>r.result.status==='conflict').length} skipped</h4>${day.rows.map(row=>{const s=row.session;const label=(s.batchIds||[]).map(id=>batch(id)?.name||'Unknown batch').join(' + ');const status=row.result.status==='ready'?'Ready to copy':row.result.status==='existing'?'Already exists':'Skipped';return `<div class="copy-preview-row"><strong>${esc(label)}</strong> · ${esc(formatSlot(s.time))} · ${esc(subject(s.subjectId)?.name||'No subject')} · ${esc(status)}${row.result.reasons.length?`<div>${esc(row.result.reasons.join(' '))}</div>`:''}</div>`;}).join('')}</div>`).join('');
+  openModal(`<h3>Review schedule copy</h3><p class="desc">From ${esc(preview.sourceDay)} to ${esc(preview.targetDays.join(', '))}. Existing sessions and weekday availability are preserved.</p><div class="copy-summary"><div><strong>${ready}</strong><span>Ready to copy</span></div><div><strong>${existing}</strong><span>Already exists</span></div><div><strong>${conflicts}</strong><span>Skipped conflicts</span></div></div><div class="copy-preview-list" style="margin-top:12px">${dayHtml||'<p class="hint">No sessions to evaluate.</p>'}</div><div class="modal-actions"><button type="button" class="btn" id="copyCancelBtn">Cancel</button><button type="button" class="btn primary" id="copyConfirmBtn" ${ready?'':'disabled'}>Copy ${ready} sessions</button></div>`);
+  $('copyCancelBtn').onclick=closeModal;
+  $('copyConfirmBtn').onclick=()=>executeScheduleCopy(preview);
+}
+function openCopyScheduleModal() {
+  if(!canEdit()) return;
+  const sourceDay=DAYS[selectedDay],sourceCount=state.sessions.filter(s=>s.day===sourceDay).length;
+  if(!sourceCount){notify('The selected day has no sessions to copy.');return;}
+  const destinations=DAYS.filter(day=>day!==sourceDay);
+  openModal(`<h3>Copy ${esc(sourceDay)} schedule</h3><p class="desc">Fill empty slots on other days. Existing classes will never be replaced. Faculty availability stays independent.</p><div class="field full"><label>Destination days</label><div class="copy-day-list">${destinations.map(day=>`<label class="copy-day-option"><input type="checkbox" name="copyDay" value="${esc(day)}" checked> ${esc(day)}</label>`).join('')}</div></div><p class="hint" style="margin-top:10px">${sourceCount} source sessions · Duplicate and conflicting sessions will be skipped.</p><div class="modal-actions"><button type="button" class="btn" id="copyCancelBtn">Cancel</button><button type="button" class="btn primary" id="copyReviewBtn">Review copy</button></div>`);
+  $('copyCancelBtn').onclick=closeModal;
+  $('copyReviewBtn').onclick=()=>{
+    const targets=[...$('modal').querySelectorAll('input[name="copyDay"]:checked')].map(input=>input.value);
+    if(!targets.length){notify('Select at least one destination day.');return;}
+    copySchedulePreview=buildCopyPreview(sourceDay,targets);
+    renderCopyPreview(copySchedulePreview);
+  };
+}
+function executeScheduleCopy(preview) {
+  if(!canEdit()){notify('Administrator access is required.');return;}
+  if(JSON.stringify(state)!==preview.stateSnapshot){notify('The schedule changed while the preview was open. Please review the copy again.');openCopyScheduleModal();return;}
+  const additions=[];
+  for(const day of preview.days){
+    const planned=[];
+    for(const row of day.rows){
+      if(row.result.status!=='ready') continue;
+      const source=state.sessions.find(s=>s.id===row.sourceId);
+      if(!source) continue;
+      const candidate={...source,id:uid('session'),day:day.day,batchIds:[...source.batchIds]};
+      const check=copyConflictReasons(candidate,day.day,planned);
+      if(check.status==='ready'){planned.push(candidate);additions.push(candidate);}
+    }
+  }
+  if(!additions.length){closeModal();notify('No new sessions to copy.');return;}
+  const previous=state;
+  state={...state,sessions:[...state.sessions,...additions]};
+  if(!save()){state=previous;return;}
+  closeModal();renderTimetable();renderManage();
+  const perDay=preview.days.map(d=>`${d.day}: ${additions.filter(s=>s.day===d.day).length}`).join(' · ');
+  notify(`Copied ${additions.length} sessions. ${perDay}`);
+}
 function renderTimetable() {
   renderDays();renderSummary();renderFacultyTiles();
   const host=$('tableHost');
@@ -880,6 +972,7 @@ function loadDemo(){
 }
 
 $('adminAuthBtn').onclick=openAdminLogin;
+$('copyDaysBtn').onclick=openCopyScheduleModal;
 $('normalModeBtn').onclick=()=>setCompactMode(false);
 $('compactModeBtn').onclick=()=>setCompactMode(true);
 $('quickAddBtn').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
