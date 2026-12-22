@@ -83,6 +83,7 @@ import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
 import { defaultState, validateAndNormalize } from "./js/core/validation.js";
+import { writeLocalSnapshot, writeSharedSnapshot } from "./js/services/schedule-storage.js";
 
 (() => {
 'use strict';
@@ -191,22 +192,19 @@ function save() {
     return false;
   }
   state.version = CURRENT_VERSION;
-  const serialized = JSON.stringify(state);
-  try {
-    localStorage.setItem(STORAGE_KEY, serialized);
-    setStorageWarning('');
-  } catch (error) {
-    setStorageWarning('Browser backup storage is unavailable. Changes will still be saved to the shared cloud database.');
-  }
+  const snapshot = JSON.parse(JSON.stringify(state));
+  const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
+  if (!localResult.ok) setStorageWarning('Browser backup storage is unavailable. Changes will still be saved to the shared cloud database.');
+  else setStorageWarning('');
   setCloudStatus('Syncing changes…', 'pending');
-  set(sharedScheduleRef, state).then(() => {
+  writeSharedSnapshot(sharedScheduleRef, snapshot).then(() => {
     cloudHasData = true;
     setStorageWarning('');
     setCloudStatus('All devices synced', 'success');
   }).catch(error => {
     setCloudStatus('Cloud sync failed', 'error');
-    setStorageWarning('Your change could not reach Firebase. Check your internet connection and the Realtime Database security rules. Export a backup before leaving this page.');
-    notify('Cloud sync failed. Your local backup remains on this device.');
+    setStorageWarning('Your change could not reach Firebase. The local snapshot remains available; export a backup before leaving this page.');
+    notify('Cloud sync failed. The local backup remains on this device.');
   });
   return true;
 }
