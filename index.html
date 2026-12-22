@@ -105,6 +105,7 @@ input[type=file]{display:none}
           <div class="rail-title"><strong>Faculty</strong><button class="btn small admin-only" id="addFacultyQuick" hidden>＋ Add</button></div>
           <p class="hint">Drag a teacher onto a batch time slot.</p>
           <div class="faculty-list" id="facultyTiles"></div>
+          <div class="faculty-legend" id="facultyLegend" aria-label="Faculty colour legend"></div>
         </aside>
         <div class="grid-wrap">
           <div class="grid-note"><span id="syncNote">Shared timetable · updates automatically across devices</span><div class="grid-tools"><div class="mode-toggle" role="group" aria-label="Timetable density"><button type="button" id="normalModeBtn" class="active" aria-pressed="true">Normal</button><button type="button" id="compactModeBtn" aria-pressed="false">Compact</button></div><button class="btn small admin-only" id="mergeModeBtn" hidden>Merge batches</button></div></div>
@@ -523,9 +524,10 @@ function renderSummary() {
     <div class="stat"><strong>${pending}</strong><span>Class slots still to add</span></div>`;
 }
 function renderFacultyTiles() {
-  const host = $('facultyTiles');
+  const host = $('facultyTiles'), legend = $('facultyLegend');
   if (!state.faculty.length) {
     host.innerHTML = `<div class="empty-state" style="padding:18px 8px;grid-column:1/-1"><strong>No faculty yet</strong><span>Add faculty in Manage to begin.</span></div>`;
+    legend.innerHTML = '';
     return;
   }
   host.innerHTML = state.faculty.map(f=>{
@@ -538,6 +540,7 @@ function renderFacultyTiles() {
       <div class="faculty-name">${esc(f.name)}</div><div class="faculty-subjects">${eligibleSubjects(f).map(id=>esc(subject(id).name)).join(' · ')||'No subjects selected'}</div>
       <div class="faculty-status ${eligibleSubjects(f).length?'':'busy'}">${esc(status)}</div></div>`;
   }).join('');
+  legend.innerHTML = state.faculty.map(f=>`<span title="${esc(f.name)}"><i style="background:${facultyPalette(f)[2]}"></i>${esc(f.name)}</span>`).join('');
   host.querySelectorAll('.faculty-tile[draggable="true"]').forEach(tile=>{
     tile.addEventListener('dragstart',event=>{draggedFacultyId=tile.dataset.fid;tile.classList.add('dragging');event.dataTransfer.setData('text/plain',draggedFacultyId);event.dataTransfer.effectAllowed='copy';});
     tile.addEventListener('dragend',()=>{draggedFacultyId=null;tile.classList.remove('dragging');});
