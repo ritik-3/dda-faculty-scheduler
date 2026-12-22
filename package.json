@@ -1,0 +1,9 @@
+{
+  "name": "dda-faculty-scheduler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check js/config.js && node --check js/core/constants.js && node --check js/core/utils.js && node --check js/core/validation.js && node --check js/domain/schedule.js && node --check js/services/firebase.js && node --check js/services/schedule-storage.js && node --check js/ui/feedback.js"
+  }
+}
