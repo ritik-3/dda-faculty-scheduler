@@ -26,3 +26,31 @@ Result: all listed interaction tests passed with no JavaScript, page, or console
 Note: the test environment blocked direct browser navigation to local files and loopback URLs. UI and application logic were tested in Chromium using an in-memory storage shim; native browser `localStorage` persistence for a user's own `file://` setup was not independently verified in this environment. The app detects storage failures and displays a persistent warning. The README includes a local static-server fallback.
 
 This is a well-tested first local version, not a guarantee of zero defects or a multi-user cloud deployment. Keep backups before operational use.
+
+
+## Scheduler UX regression checks (feature branch)
+
+The following checks are required for the timetable UI changes in this branch. They are not marked as passed until run against the deployed build:
+
+- [ ] Time headers remain visible while vertically scrolling the timetable container.
+- [ ] Batch names remain visible while horizontally scrolling; the top-left header remains above both sticky layers.
+- [ ] No transparent sticky cells or z-index overlap at desktop and narrow viewport widths.
+- [ ] Normal and Compact modes both preserve readable labels, merge indicators and remove controls.
+- [ ] Compact mode preference survives a reload on the same browser.
+- [ ] Adjacent shared batches render as one spanning card and do not leave duplicate cells.
+- [ ] Non-adjacent shared batches render separate cards with the same session identity and shared label.
+- [ ] Editing or removing any visual representation of a shared session updates the one underlying session.
+- [ ] Faculty colours remain unchanged after faculty reorder, insertion or deletion.
+- [ ] Faculty colour legend matches faculty cards and assigned timetable cells.
+- [ ] Empty slots show an add affordance for admins and remain view-only for visitors.
+
+## Data-model migration gate
+
+The approved common Monday–Saturday schedule is not activated by this UI branch. Existing Firebase records remain weekday-specific until a non-destructive reconciliation can be previewed and verified. Before removing weekday navigation, test a migration preview against a real exported backup that includes:
+- Different sessions in the same time slot on different weekdays.
+- More than two distinct sessions for a batch when weekday records are combined.
+- Different faculty availability by weekday.
+- Merged sessions involving adjacent and non-adjacent batches.
+- Duplicate sessions repeated across multiple weekdays.
+
+Do not apply a migration that drops, silently replaces or arbitrarily chooses between conflicting records.
