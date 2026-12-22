@@ -1,6 +1,6 @@
 import { DAYS, TIMES, CURRENT_VERSION } from "./constants.js";
 
-function defaultState() { return { version: CURRENT_VERSION, faculty: [], batches: [], subjects: [], availability: {}, sessions: [] }; }
+export function defaultState() { return { version: CURRENT_VERSION, faculty: [], batches: [], subjects: [], availability: {}, sessions: [] }; }
 
 function formatSlot(index) { return TIMES[index]?.label || 'Unknown time'; }
 
