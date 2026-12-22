@@ -5,7 +5,7 @@ A lightweight weekly faculty and batch scheduling tool built with plain HTML, CS
 ## Start using it
 
 1. Download and extract `dda-faculty-scheduler.zip`.
-2. Open `dda-faculty-scheduler/index.html` in Chrome or Edge.
+2. Start a local HTTP server in the extracted folder (see below), then open `http://localhost:8000` in Chrome or Edge.
 3. Open **Manage** and add subjects first.
 4. Add faculty and select the subjects each person can teach. Set any unavailable weekday/hour periods if needed. All hours are available by default.
 5. Add batches. Each batch requires exactly two one-hour class slots per working day.
