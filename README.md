@@ -1,6 +1,6 @@
 # DDA Faculty Scheduler
 
-A small, standalone weekly faculty and batch scheduling tool. It uses plain HTML, CSS and JavaScript; no framework, server, database, login, API key or paid service is required.
+A lightweight weekly faculty and batch scheduling tool built with plain HTML, CSS, JavaScript and the Firebase JavaScript SDK. It is hosted as a static site on GitHub Pages, with Firebase Realtime Database for shared schedule data and Firebase Authentication for administrator sign-in.
 
 ## Start using it
 
@@ -9,7 +9,7 @@ A small, standalone weekly faculty and batch scheduling tool. It uses plain HTML
 3. Open **Manage** and add subjects first.
 4. Add faculty and select the subjects each person can teach. Set any unavailable weekday/hour periods if needed. All hours are available by default.
 5. Add batches. Each batch requires exactly two one-hour class slots per working day.
-6. Return to **Timetable** and select a weekday.
+6. Return to **Timetable** and select a weekday. Use **Normal / Compact** to adjust timetable density.
 7. Drag a faculty tile onto an empty batch/time slot, or click the slot to assign manually. Choose a subject and save.
 8. Click a filled slot to replace its teacher or subject, or remove the class.
 
@@ -24,12 +24,16 @@ A small, standalone weekly faculty and batch scheduling tool. It uses plain HTML
 - A faculty member can only teach subjects selected in their profile.
 - Availability is configured per faculty member, weekday and hour.
 - A shared/merged class is one session linked to multiple batches. The batches must share the same weekday, hour and subject.
+- Adjacent participating batch rows are displayed as one spanning card. Non-adjacent participating rows are displayed as separate cards for the same shared session.
+- Faculty colours are derived from faculty IDs so they remain stable when the faculty list is reordered. The faculty colour key appears below the faculty list.
 - When merging already assigned classes with the same subject but different teachers, the app asks you to confirm one teacher for the shared class.
 - A shared class can be split again. The current teacher remains on the first batch; the other batch slots become unassigned so another teacher can be chosen.
 
 ## Data safety
 
-- The app automatically saves to browser `localStorage` on the current device/browser.
+- Firebase Realtime Database at `scheduler/state` is the shared schedule source. The app also keeps a browser `localStorage` cache where browser storage is available.
+- Visitors can view the schedule without signing in. Only the configured administrator UIDs can edit; Firebase database rules must enforce the same access policy.
+- The current save implementation writes the full state with Firebase `set()`. It does not yet provide atomic multi-admin conflict detection, server-backed undo/redo or change history. Avoid simultaneous edits by multiple administrators until those protections are implemented.
 - Use **Export backup** regularly. The JSON backup contains faculty, batches, subjects, availability and sessions.
 - Import validates the backup before replacing the current schedule. If current data exists, the app downloads a pre-import backup first.
 - The app can open and migrate the earlier version-1 backup format to the current format.
@@ -38,10 +42,10 @@ A small, standalone weekly faculty and batch scheduling tool. It uses plain HTML
 
 ## Important limitations
 
-- Data does not automatically sync between computers, browsers or different users.
-- Browser site-data cleanup can erase the schedule. Keep JSON backups in a safe location.
-- For file-based use, keep the same browser and the same file location. Some managed browsers may restrict storage for local HTML files; in that case the app will show a save/read warning.
-- This is a lightweight local tool, not a multi-user, cloud-hosted production system. Test it with sample data and keep backups before using it for operational scheduling.
+- The timetable currently retains weekday-specific records and availability. The approved common Monday–Saturday schedule model has not been migrated or activated. Do not assume weekday schedules are already identical.
+- Multi-admin writes are currently last-write-wins. Concurrent administrator edits can overwrite one another; coordinate edits until transaction-based conflict protection is added.
+- Browser site-data cleanup can remove the local cache. Keep JSON backups in a safe location.
+- The UI improvements on the feature branch must be verified in a browser before being treated as production-ready.
 
 ### If browser storage is blocked for a local HTML file
 
