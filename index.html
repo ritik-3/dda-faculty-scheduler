@@ -963,6 +963,8 @@ function openLoadDemoConfirmation(){
 function loadDemo(){
   if(!canEdit())return;
   if(!window.confirm('Final confirmation: replace the shared timetable with demo data? This affects every connected device.'))return;
+  const hasExistingData=!!(state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length);
+  if(hasExistingData)downloadBackup('before-demo');
   const subjects=[{id:'sub_python',name:'Python'},{id:'sub_sql',name:'SQL'},{id:'sub_powerbi',name:'Power BI'},{id:'sub_excel',name:'Advanced Excel'}];
   state={version:CURRENT_VERSION,subjects,batches:[{id:'batch_01',name:'DDA 01'},{id:'batch_02',name:'DDA 02'},{id:'batch_03',name:'DDA 03'}],
     faculty:[{id:'faculty_ankit',name:'Ankit Dubey',subjectIds:['sub_python','sub_sql']},{id:'faculty_nitin',name:'Nitin Hanotiya',subjectIds:['sub_powerbi','sub_excel']},{id:'faculty_gagan',name:'Gagan Zarbade',subjectIds:['sub_python','sub_sql']}],availability:{},sessions:[]};
