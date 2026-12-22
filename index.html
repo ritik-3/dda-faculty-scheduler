@@ -203,11 +203,6 @@ async function initializeCloudFromLocal() {
   }
 }
 
-function formatHour(hour) {
-  const h = hour % 12 || 12;
-  return `${h} ${hour < 12 ? 'AM' : 'PM'}`;
-}
-function uid(prefix) { return `${prefix}_${Math.random().toString(36).slice(2,10)}`; }
 function defaultState() { return { version: CURRENT_VERSION, faculty: [], batches: [], subjects: [], availability: {}, sessions: [] }; }
 function setStorageWarning(message='') {
   const node = $('storageWarning');
