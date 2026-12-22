@@ -54,3 +54,29 @@ The approved common Monday–Saturday schedule is not activated by this UI branc
 - Duplicate sessions repeated across multiple weekdays.
 
 Do not apply a migration that drops, silently replaces or arbitrarily chooses between conflicting records.
+
+
+## Modularization branch checks
+
+Implemented on `feature/modular-architecture-refactor`:
+
+- [x] Extract Firebase initialization and admin configuration.
+- [x] Extract shared constants, utility functions and state validation.
+- [x] Extract schedule-domain lookup and eligibility helpers.
+- [x] Extract modal and notification lifecycle controller.
+- [x] Extract copy preview/conflict planner.
+- [x] Move CSS into `css/app.css`.
+- [x] Add Node unit tests for schedule-domain and copy-planner behaviour.
+- [x] Add GitHub Actions workflow for `npm test` and `npm run check`.
+- [x] Copy operation revalidates against current state and uses a Firebase transaction compare-and-set before writing.
+
+Still required before production/merge:
+
+- [ ] Run `npm test` and `npm run check` locally or confirm the GitHub Actions run.
+- [ ] Browser smoke test on desktop and mobile.
+- [ ] Verify Firebase admin and view-only rules with a test account.
+- [ ] Exercise copy success, duplicate skip, conflict skip, stale preview and Firebase permission failure against a controlled test database.
+- [ ] Run the existing full Chromium interaction regression suite against this branch.
+- [ ] Review remaining legacy full-state save flows; they still use the existing non-transactional `set()` path and are not protected from concurrent admin writes.
+
+No production Firebase data was modified by these source changes.
