@@ -87,6 +87,7 @@ import { writeLocalSnapshot, writeSharedSnapshot, commitSharedSnapshot } from ".
 import * as scheduleDomain from "./js/domain/schedule.js";
 import { createUiFeedback } from "./js/ui/feedback.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
+import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
 
 (() => {
 'use strict';
@@ -94,16 +95,21 @@ import { createCopyPlanner } from "./js/features/copy-planner.js";
 const $ = id => document.getElementById(id);
 let currentAuthUser = null;
 let isAdmin = false;
-let cloudStatusKnown = false;
-let cloudHasData = false;
+const cloudState = createCloudStatusState();
 let firstCloudSnapshot = true;
 let cloudInitializationPending = false;
-function canEdit() { return isAdmin && cloudStatusKnown; }
+function canEdit() {
+  return isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.error;
+}
 function setCloudStatus(message, stateName="") {
   const node = $('cloudStatus');
   if (!node) return;
   node.textContent = message;
   node.dataset.state = stateName;
+}
+function renderCloudStatus() {
+  const status = resolveCloudStatus(cloudState);
+  setCloudStatus(status.message, status.state);
 }
 function updateAccessUI() {
   const editable = canEdit();
@@ -118,23 +124,26 @@ function updateAccessUI() {
   if (editable) renderManage();
 }
 async function initializeCloudFromLocal() {
-  if (!isAdmin || !cloudStatusKnown || cloudHasData || cloudInitializationPending) return;
+  if (!isAdmin || !cloudState.database.initialized || !cloudState.database.connected || cloudState.database.error || cloudState.database.hasData || cloudInitializationPending) return;
   const hasLocalSchedule = state.faculty.length || state.batches.length || state.subjects.length || state.sessions.length;
   if (!hasLocalSchedule) {
-    setCloudStatus('Connected · ready for first schedule', 'success');
+    renderCloudStatus();
     return;
   }
   cloudInitializationPending = true;
-  setCloudStatus('Publishing this device’s saved timetable…', 'pending');
+  cloudState.write = { status: 'saving', error: null };
+  renderCloudStatus();
   try {
     state.version = CURRENT_VERSION;
     await set(sharedScheduleRef, state);
-    cloudHasData = true;
+    cloudState.database.hasData = true;
+    cloudState.write = { status: 'saved', error: null };
     setStorageWarning('');
-    setCloudStatus('Shared timetable connected · Admin', 'success');
+    renderCloudStatus();
     notify('This device’s saved timetable is now shared.');
   } catch (error) {
-    setCloudStatus('Cloud write blocked', 'error');
+    cloudState.write = { status: 'failed', error };
+    renderCloudStatus();
     setStorageWarning('The database is reachable, but Firebase rules do not allow this account to publish. Check the Realtime Database Rules and the admin account UID.');
   } finally {
     cloudInitializationPending = false;
@@ -193,13 +202,16 @@ function save() {
   const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
   if (!localResult.ok) setStorageWarning('Browser backup storage is unavailable. Changes will still be saved to the shared cloud database.');
   else setStorageWarning('');
-  setCloudStatus('Syncing changes…', 'pending');
+  cloudState.write = { status: 'saving', error: null };
+  renderCloudStatus();
   writeSharedSnapshot(sharedScheduleRef, snapshot).then(() => {
-    cloudHasData = true;
+    cloudState.database.hasData = true;
+    cloudState.write = { status: 'saved', error: null };
     setStorageWarning('');
-    setCloudStatus('All devices synced', 'success');
+    renderCloudStatus();
   }).catch(error => {
-    setCloudStatus('Cloud sync failed', 'error');
+    cloudState.write = { status: 'failed', error };
+    renderCloudStatus();
     setStorageWarning('Your change could not reach Firebase. The local snapshot remains available; export a backup before leaving this page.');
     notify('Cloud sync failed. The local backup remains on this device.');
   });
@@ -377,21 +389,24 @@ async function executeScheduleCopy(preview) {
   if(!additions.length){closeModal();notify('No new sessions to copy.');return;}
   copyInProgress=true;
   const nextState={...expectedState,sessions:[...expectedState.sessions,...additions]};
-  setCloudStatus('Saving copied sessions…','pending');
+  cloudState.write = { status: 'saving', error: null };
+  renderCloudStatus();
   try {
     const result=await commitSharedSnapshot(sharedScheduleRef,expectedState,nextState);
-    if(!result.committed){setCloudStatus('Schedule changed elsewhere','error');notify('Another administrator changed the schedule. Nothing was copied; review the latest schedule.');closeModal();return;}
+    if(!result.committed){cloudState.write={status:'idle',error:null};renderCloudStatus();notify('Another administrator changed the schedule. Nothing was copied; review the latest schedule.');closeModal();return;}
     state=validateAndNormalize(result.snapshot).state;
     const localResult=writeLocalSnapshot(STORAGE_KEY,state);
     if(!localResult.ok)setStorageWarning('Cloud copy succeeded, but the browser backup could not be updated. Export a backup.');
     else setStorageWarning('');
-    cloudHasData=true;
-    setCloudStatus('All devices synced','success');
+    cloudState.database.hasData=true;
+    cloudState.write={status:'saved',error:null};
+    renderCloudStatus();
     closeModal();renderTimetable();renderManage();
     const perDay=preview.days.map(d=>`${d.day}: ${additions.filter(s=>s.day===d.day).length}`).join(' · ');
     notify(`Copied ${additions.length} sessions. ${perDay}`);
   } catch(error) {
-    setCloudStatus('Cloud sync failed','error');
+    cloudState.write={status:'failed',error};
+    renderCloudStatus();
     setStorageWarning('The copy was not confirmed by Firebase. No success was reported. Check connectivity and reload the shared schedule.');
     notify('Could not save the copied sessions. No success was reported.');
   } finally { copyInProgress=false; }
@@ -756,22 +771,30 @@ $('resetBtn').onclick=()=>{
 onAuthStateChanged(firebaseAuth, user => {
   currentAuthUser = user || null;
   isAdmin = !!user && ADMIN_UIDS.has(user.uid);
-  if (isAdmin) setCloudStatus('Admin signed in · checking shared data…', 'pending');
-  else if (user) setCloudStatus('This account is not the configured admin', 'error');
+  cloudState.auth = {
+    initialized: true,
+    user: currentAuthUser,
+    role: !user ? 'anonymous' : isAdmin ? 'admin' : 'unauthorized'
+  };
+  renderCloudStatus();
   updateAccessUI();
-  if (isAdmin && cloudStatusKnown && !cloudHasData) initializeCloudFromLocal();
-  if (!isAdmin && !user) setCloudStatus(cloudStatusKnown ? (cloudHasData ? 'Live · View only' : 'Waiting for admin setup') : 'Connecting to shared timetable…', 'pending');
+  if (isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.hasData && !cloudState.database.error) initializeCloudFromLocal();
 });
 
 onValue(sharedScheduleRef, snapshot => {
   const initialSnapshot = firstCloudSnapshot;
   firstCloudSnapshot = false;
-  cloudStatusKnown = true;
-  cloudHasData = snapshot.exists();
-  if (cloudHasData) {
+  cloudState.database = {
+    initialized: true,
+    connected: true,
+    hasData: snapshot.exists(),
+    error: null
+  };
+  if (snapshot.exists()) {
     const result = validateAndNormalize(snapshot.val());
     if (!result.ok) {
-      setCloudStatus('Invalid shared data', 'error');
+      cloudState.database.error = 'invalid-data';
+      renderCloudStatus();
       setStorageWarning('The shared Firebase schedule failed validation. Do not overwrite it. Export or inspect a known-good backup before proceeding.');
       updateAccessUI();
       return;
@@ -780,18 +803,23 @@ onValue(sharedScheduleRef, snapshot => {
     state = result.state;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) {}
     setStorageWarning('');
-    setCloudStatus(canEdit() ? 'Cloud connected · Admin' : 'Live · View only', 'success');
+    renderCloudStatus();
     renderTimetable();
     if (canEdit()) renderManage();
     if (!initialSnapshot && previous !== JSON.stringify(state)) notify('Shared timetable updated from another device.');
   } else {
-    setCloudStatus(isAdmin ? 'Preparing shared timetable…' : 'Waiting for admin to publish timetable', 'pending');
+    renderCloudStatus();
     if (isAdmin) initializeCloudFromLocal();
   }
   updateAccessUI();
 }, error => {
-  cloudStatusKnown = false;
-  setCloudStatus('Database permission error', 'error');
+  cloudState.database = {
+    initialized: true,
+    connected: false,
+    hasData: cloudState.database.hasData,
+    error
+  };
+  renderCloudStatus();
   setStorageWarning('Firebase could not read the shared timetable. Check the Realtime Database Rules. Public read access is needed for view-only faculty devices.');
   updateAccessUI();
 });
@@ -803,7 +831,7 @@ window.addEventListener('storage',event=>{
 });
 renderTimetable();
 if(startupWarning){setStorageWarning(startupWarning);notify(startupWarning);}
-setCloudStatus('Connecting to shared timetable…', 'pending');
+renderCloudStatus();
 })();
 
 </script>
