@@ -80,3 +80,23 @@ Still required before production/merge:
 - [ ] Review remaining legacy full-state save flows; they still use the existing non-transactional `set()` path and are not protected from concurrent admin writes.
 
 No production Firebase data was modified by these source changes.
+
+
+## Centralized cloud status regression checks
+
+Implemented on `feature/modular-architecture-refactor`:
+
+- [x] Added a pure resolver for independent authentication, database and write-operation state.
+- [x] Authentication and database callbacks update only their own state groups.
+- [x] Centralized visible cloud-status rendering through `renderCloudStatus()`.
+- [x] Database read errors and invalid shared data are distinct from write failures.
+- [x] Successful database snapshots clear database errors; successful writes clear write errors.
+- [x] Added 14 unit scenarios for callback ordering, session restoration, sign-out, unauthorized users, database errors/recovery, write outcomes and empty/invalid initial data.
+
+Verification status for this change:
+- [ ] Full repository `npm test` run against the branch.
+- [ ] Full repository `npm run check` run against the branch.
+- [ ] Controlled Firebase browser integration (authentication, refresh, sign-out, read recovery and schedule write).
+- [ ] Production deployment (not authorized and not performed).
+
+The cloud-status resolver's focused test file was run in an isolated Node test harness during implementation. Browser integration against a controlled Firebase project was not available in this environment and must not be considered passed.
