@@ -18,7 +18,7 @@ const result = state => resolveCloudStatus(state);
 
 test("database connects before authentication", () => {
   const s = db(initial());
-  assert.match(result(s).message, /checking shared data/);
+  assert.equal(result(s).message, "Connecting to shared timetable…");
   assert.equal(result(auth(s, admin)).message, "Cloud connected · Admin");
 });
 test("authentication completes before database connection", () => {
