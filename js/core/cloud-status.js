@@ -8,8 +8,8 @@ export function createCloudStatusState() {
 
 function databaseErrorMessage(error) {
   if (error === "invalid-data") return "Invalid shared data";
-  const code = typeof error === "string" ? error : error?.code;
-  return code === "permission-denied" || code === "database/permission-denied"
+  const code = String(typeof error === "string" ? error : error?.code || "").toLowerCase();
+  return code.includes("permission-denied")
     ? "Database permission error"
     : "Database connection error";
 }
