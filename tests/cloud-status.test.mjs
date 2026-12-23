@@ -43,7 +43,7 @@ test("unauthorized account is identified without changing database state", () =>
   assert.equal(s.database.connected, true);
 });
 test("database permission error before authentication remains visible", () => {
-  const s = { ...initial(), database: { initialized: true, connected: false, hasData: false, error: "permission" } };
+  const s = { ...initial(), database: { initialized: true, connected: false, hasData: false, error: "permission-denied" } };
   assert.equal(result(auth(s, admin)).message, "Database permission error");
 });
 test("database error after authentication remains visible", () => {
