@@ -83,7 +83,7 @@ import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
 import { defaultState, validateAndNormalize } from "./js/core/validation.js";
-import { writeLocalSnapshot, writeSharedSnapshot, commitSharedSnapshot } from "./js/services/schedule-storage.js";
+import { writeLocalSnapshot, commitSharedSnapshot } from "./js/services/schedule-storage.js";
 import * as scheduleDomain from "./js/domain/schedule.js";
 import { createUiFeedback } from "./js/ui/feedback.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
@@ -98,6 +98,8 @@ let isAdmin = false;
 const cloudState = createCloudStatusState();
 let firstCloudSnapshot = true;
 let cloudInitializationPending = false;
+let lastCloudSnapshot = null;
+let saveQueue = Promise.resolve();
 function canEdit() {
   return isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.error;
 }
@@ -136,6 +138,7 @@ async function initializeCloudFromLocal() {
   try {
     state.version = CURRENT_VERSION;
     await set(sharedScheduleRef, state);
+    lastCloudSnapshot = JSON.parse(JSON.stringify(state));
     cloudState.database.hasData = true;
     cloudState.write = { status: 'saved', error: null };
     setStorageWarning('');
@@ -204,16 +207,41 @@ function save() {
   else setStorageWarning('');
   cloudState.write = { status: 'saving', error: null };
   renderCloudStatus();
-  writeSharedSnapshot(sharedScheduleRef, snapshot).then(() => {
-    cloudState.database.hasData = true;
-    cloudState.write = { status: 'saved', error: null };
-    setStorageWarning('');
-    renderCloudStatus();
-  }).catch(error => {
-    cloudState.write = { status: 'failed', error };
-    renderCloudStatus();
-    setStorageWarning('Your change could not reach Firebase. The local snapshot remains available; export a backup before leaving this page.');
-    notify('Cloud sync failed. The local backup remains on this device.');
+
+  // Serialize local writes and compare against the latest confirmed cloud snapshot.
+  // A stale administrator snapshot is rejected rather than replacing newer shared data.
+  saveQueue = saveQueue.then(async () => {
+    try {
+      if (!lastCloudSnapshot) throw new Error('The shared schedule has not finished loading.');
+      const result = await commitSharedSnapshot(sharedScheduleRef, lastCloudSnapshot, snapshot);
+      if (!result.committed) {
+        const latest = result.snapshot;
+        if (latest) {
+          const normalized = validateAndNormalize(latest);
+          if (normalized.ok) {
+            lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
+            state = normalized.state;
+            writeLocalSnapshot(STORAGE_KEY, state);
+            renderTimetable();
+            if (canEdit()) renderManage();
+          }
+        }
+        cloudState.write = { status: 'failed', error: 'schedule-conflict' };
+        renderCloudStatus();
+        notify('Another administrator updated the schedule. Your stale change was not saved; the latest schedule has been loaded.');
+        return;
+      }
+      lastCloudSnapshot = JSON.parse(JSON.stringify(snapshot));
+      cloudState.database.hasData = true;
+      cloudState.write = { status: 'saved', error: null };
+      setStorageWarning('');
+      renderCloudStatus();
+    } catch (error) {
+      cloudState.write = { status: 'failed', error };
+      renderCloudStatus();
+      setStorageWarning('Your change could not be confirmed by Firebase. The local snapshot remains available; export a backup before leaving this page.');
+      notify('Cloud sync failed. The local backup remains on this device.');
+    }
   });
   return true;
 }
@@ -801,6 +829,7 @@ onValue(sharedScheduleRef, snapshot => {
     }
     const previous = JSON.stringify(state);
     state = result.state;
+    lastCloudSnapshot = JSON.parse(JSON.stringify(result.state));
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) {}
     setStorageWarning('');
     renderCloudStatus();
