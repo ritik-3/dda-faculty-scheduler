@@ -31,3 +31,9 @@ export async function commitSharedSnapshot(sharedRef, expectedState, nextState, 
   }, { applyLocally: false });
   return { committed: result.committed, snapshot: result.snapshot.val() };
 }
+
+/** Return an isolated copy of the last confirmed state for failed-save recovery. */
+export function getRecoverySnapshot(lastCloudSnapshot, lastConfirmedLocalSnapshot) {
+  const source = lastCloudSnapshot ?? lastConfirmedLocalSnapshot;
+  return source == null ? null : JSON.parse(JSON.stringify(source));
+}
