@@ -132,3 +132,44 @@ test("transaction still rejects a remote update racing after server refresh", as
   assert.equal(result.committed, false);
   assert.deepEqual(result.snapshot, latest);
 });
+
+
+test("compare-and-set treats Firebase-omitted null object fields as equivalent", async () => {
+  const expected = {
+    version: 2,
+    sessions: [{ id: "a", facultyId: null, subjectId: null, batchIds: ["b"] }],
+    availability: {}
+  };
+  const persisted = {
+    version: 2,
+    sessions: [{ id: "a", batchIds: ["b"] }]
+  };
+  const next = {
+    version: 2,
+    sessions: [{ id: "a", facultyId: "f", subjectId: "s", batchIds: ["b"] }]
+  };
+  const result = await commitSharedSnapshot(
+    "schedule-ref",
+    expected,
+    next,
+    fakeTransaction(persisted),
+    async () => ({ val: () => persisted })
+  );
+  assert.equal(result.committed, true);
+  assert.deepEqual(result.snapshot, next);
+});
+
+test("compare-and-set treats empty child objects omitted by Firebase as equivalent", async () => {
+  const expected = { version: 2, sessions: [], availability: {} };
+  const persisted = { version: 2, sessions: [] };
+  const next = { version: 2, sessions: [{ id: "new" }] };
+  const result = await commitSharedSnapshot(
+    "schedule-ref",
+    expected,
+    next,
+    fakeTransaction(persisted),
+    async () => ({ val: () => persisted })
+  );
+  assert.equal(result.committed, true);
+  assert.deepEqual(result.snapshot, next);
+});
