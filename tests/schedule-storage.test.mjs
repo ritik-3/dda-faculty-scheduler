@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { commitSharedSnapshot } from "../js/services/schedule-storage.js";
+import { commitSharedSnapshot, getRecoverySnapshot } from "../js/services/schedule-storage.js";
 
 function fakeTransaction(currentValue, committed = true) {
   return async (_ref, update, options) => {
@@ -52,4 +52,20 @@ test("first-write compare-and-set rejects when another admin already initialized
   const result = await commitSharedSnapshot("schedule-ref", null, attempted, fakeTransaction(latest));
   assert.equal(result.committed, false);
   assert.deepEqual(result.snapshot, latest);
+});
+
+test("failed-save recovery prefers the last confirmed cloud snapshot", () => {
+  const cloud = { version: 2, sessions: [{ id: "confirmed-cloud" }] };
+  const local = { version: 2, sessions: [{ id: "older-local" }] };
+  const recovered = getRecoverySnapshot(cloud, local);
+  assert.deepEqual(recovered, cloud);
+  recovered.sessions[0].id = "mutated";
+  assert.equal(cloud.sessions[0].id, "confirmed-cloud");
+});
+
+test("failed-save recovery falls back to the last confirmed local snapshot before cloud initialization", () => {
+  const local = { version: 2, sessions: [{ id: "confirmed-local" }] };
+  const recovered = getRecoverySnapshot(null, local);
+  assert.deepEqual(recovered, local);
+  assert.notEqual(recovered, local);
 });
