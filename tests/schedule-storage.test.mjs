@@ -38,3 +38,10 @@ test("compare-and-set treats object key order as equivalent", async () => {
   assert.equal(result.committed, true);
   assert.deepEqual(result.snapshot, next);
 });
+
+test("compare-and-set supports the first write to an empty database", async () => {
+  const next = { version: 2, sessions: [] };
+  const result = await commitSharedSnapshot("schedule-ref", null, next, fakeTransaction(null));
+  assert.equal(result.committed, true);
+  assert.deepEqual(result.snapshot, next);
+});
