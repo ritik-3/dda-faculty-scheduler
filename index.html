@@ -83,7 +83,7 @@ import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
 import { defaultState, validateAndNormalize } from "./js/core/validation.js";
-import { writeLocalSnapshot, commitSharedSnapshot, getRecoverySnapshot } from "./js/services/schedule-storage.js";
+import { writeLocalSnapshot, commitSharedSnapshot, getRecoverySnapshot, getQueuedSaveBase } from "./js/services/schedule-storage.js";
 import * as scheduleDomain from "./js/domain/schedule.js";
 import { createUiFeedback } from "./js/ui/feedback.js";
 import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
@@ -243,7 +243,7 @@ function save() {
   // Capture the compare-and-set base when this edit is enqueued, not when it
   // eventually reaches the front of the queue. Otherwise a remote listener
   // update could silently become the baseline for an older local edit.
-  const expectedSnapshot = queuedSaveSnapshot ?? lastCloudSnapshot;
+  const expectedSnapshot = getQueuedSaveBase(queuedSaveSnapshot, lastCloudSnapshot);
   queuedSaveSnapshot = snapshot;
   saveQueue = saveQueue.then(async () => {
     if (queuedGeneration !== saveGeneration) return false;
