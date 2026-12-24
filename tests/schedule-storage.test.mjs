@@ -86,3 +86,12 @@ test("a later queued local save is based on the preceding queued snapshot", () =
   const newerCloud = { version: 2, sessions: [{ id: "unrelated-remote-edit" }] };
   assert.equal(getQueuedSaveBase(firstQueued, newerCloud), firstQueued);
 });
+
+
+test("compare-and-set can migrate a valid legacy raw cloud snapshot", async () => {
+  const rawLegacy = { version: 1, sessions: [], legacyMetadata: { imported: true } };
+  const normalizedNext = { version: 2, sessions: [] };
+  const result = await commitSharedSnapshot("schedule-ref", rawLegacy, normalizedNext, fakeTransaction(rawLegacy));
+  assert.equal(result.committed, true);
+  assert.deepEqual(result.snapshot, normalizedNext);
+});
