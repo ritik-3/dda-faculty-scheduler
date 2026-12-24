@@ -150,10 +150,11 @@ async function initializeCloudFromLocal() {
         if (normalized.ok) {
           state = normalized.state;
           lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
-          writeLocalSnapshot(STORAGE_KEY, state);
+          lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
+          const localResult = writeLocalSnapshot(STORAGE_KEY, state);
           cloudState.database.hasData = true;
           cloudState.write = { status: 'saved', error: null };
-          setStorageWarning('');
+          setStorageWarning(localResult.ok ? '' : 'The shared schedule loaded, but browser backup storage is unavailable.');
           renderCloudStatus();
           notify('The shared timetable was initialized on another device. The latest schedule has been loaded.');
           return;
@@ -164,10 +165,9 @@ async function initializeCloudFromLocal() {
     lastCloudSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
     lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
     const localResult = writeLocalSnapshot(STORAGE_KEY, initialSnapshot);
-    if (!localResult.ok) setStorageWarning('The shared schedule was initialized, but browser backup storage is unavailable.');
     cloudState.database.hasData = true;
     cloudState.write = { status: 'saved', error: null };
-    setStorageWarning('');
+    setStorageWarning(localResult.ok ? '' : 'The shared schedule was initialized, but browser backup storage is unavailable.');
     renderCloudStatus();
     notify('This device’s saved timetable is now shared.');
   } catch (error) {
