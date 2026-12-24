@@ -78,7 +78,7 @@
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { database, sharedScheduleRef, firebaseAuth, onValue, set, runTransaction, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./js/services/firebase.js";
+import { database, sharedScheduleRef, firebaseAuth, onValue, runTransaction, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./js/services/firebase.js";
 import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
@@ -138,8 +138,29 @@ async function initializeCloudFromLocal() {
   renderCloudStatus();
   try {
     state.version = CURRENT_VERSION;
-    await set(sharedScheduleRef, state);
-    lastCloudSnapshot = JSON.parse(JSON.stringify(state));
+    const initialSnapshot = JSON.parse(JSON.stringify(state));
+    const result = await commitSharedSnapshot(sharedScheduleRef, null, initialSnapshot, runTransaction);
+    if (!result.committed) {
+      // Another administrator may have initialized the database at the same time.
+      // Preserve that first successful write rather than replacing it with local data.
+      const latest = result.snapshot;
+      if (latest) {
+        const normalized = validateAndNormalize(latest);
+        if (normalized.ok) {
+          state = normalized.state;
+          lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
+          writeLocalSnapshot(STORAGE_KEY, state);
+          cloudState.database.hasData = true;
+          cloudState.write = { status: 'saved', error: null };
+          setStorageWarning('');
+          renderCloudStatus();
+          notify('The shared timetable was initialized on another device. The latest schedule has been loaded.');
+          return;
+        }
+      }
+      throw new Error('The shared schedule was initialized elsewhere but could not be validated.');
+    }
+    lastCloudSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
     cloudState.database.hasData = true;
     cloudState.write = { status: 'saved', error: null };
     setStorageWarning('');
