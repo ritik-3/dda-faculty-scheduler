@@ -161,6 +161,9 @@ async function initializeCloudFromLocal() {
       throw new Error('The shared schedule was initialized elsewhere but could not be validated.');
     }
     lastCloudSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
+    lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
+    const localResult = writeLocalSnapshot(STORAGE_KEY, initialSnapshot);
+    if (!localResult.ok) setStorageWarning('The shared schedule was initialized, but browser backup storage is unavailable.');
     cloudState.database.hasData = true;
     cloudState.write = { status: 'saved', error: null };
     setStorageWarning('');
@@ -268,7 +271,7 @@ function save() {
       // confirmed snapshot and invalidate later queued snapshots based on it.
       saveGeneration += 1;
       const rollback = getRecoverySnapshot(lastCloudSnapshot, lastConfirmedLocalSnapshot);
-      state = rollback || {};
+      state = rollback || defaultState();
       if (rollback) {
         lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(rollback));
         writeLocalSnapshot(STORAGE_KEY, rollback);
