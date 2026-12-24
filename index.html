@@ -259,10 +259,25 @@ function save() {
             lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
             lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
             state = normalized.state;
-            writeLocalSnapshot(STORAGE_KEY, state);
+            cloudState.database.hasData = true;
+            const localResult = writeLocalSnapshot(STORAGE_KEY, state);
+            setStorageWarning(localResult.ok ? '' : 'The latest shared schedule loaded, but browser backup storage is unavailable.');
             renderTimetable();
             if (canEdit()) renderManage();
+          } else {
+            cloudState.database.error = 'invalid-data';
+            setStorageWarning('The latest shared schedule failed validation. Editing is disabled to protect the shared data.');
           }
+        } else {
+          const empty = defaultState();
+          state = empty;
+          lastCloudSnapshot = null;
+          lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(empty));
+          cloudState.database.hasData = false;
+          const localResult = writeLocalSnapshot(STORAGE_KEY, empty);
+          setStorageWarning(localResult.ok ? 'The shared schedule was cleared by another administrator. The latest empty state has been loaded.' : 'The shared schedule was cleared by another administrator, and browser backup storage is unavailable.');
+          renderTimetable();
+          if (canEdit()) renderManage();
         }
         cloudState.write = { status: 'failed', error: 'schedule-conflict' };
         renderCloudStatus();
