@@ -1,5 +1,3 @@
-import { set, runTransaction } from "./firebase.js";
-
 export function writeLocalSnapshot(storageKey, state) {
   try {
     globalThis.localStorage.setItem(storageKey, JSON.stringify(state));
@@ -9,7 +7,10 @@ export function writeLocalSnapshot(storageKey, state) {
   }
 }
 
-export async function writeSharedSnapshot(sharedRef, state, setValue = set) {
+// Keep storage orchestration independent of the browser-specific Firebase SDK.
+// The Firebase adapter is supplied by the application at the call site.
+export async function writeSharedSnapshot(sharedRef, state, setValue) {
+  if (typeof setValue !== "function") throw new TypeError("A shared database write adapter is required.");
   await setValue(sharedRef, state);
   return { ok: true };
 }
@@ -21,7 +22,8 @@ function stableSerialize(value) {
 }
 
 // Compare-and-set protects this operation from overwriting a newer shared schedule.
-export async function commitSharedSnapshot(sharedRef, expectedState, nextState, transaction = runTransaction) {
+export async function commitSharedSnapshot(sharedRef, expectedState, nextState, transaction) {
+  if (typeof transaction !== "function") throw new TypeError("A shared database transaction adapter is required.");
   const expected = stableSerialize(expectedState);
   const result = await transaction(sharedRef, current => {
     if (stableSerialize(current) !== expected) return;
