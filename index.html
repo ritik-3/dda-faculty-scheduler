@@ -83,7 +83,7 @@ import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
 import { defaultState, validateAndNormalize } from "./js/core/validation.js";
-import { writeLocalSnapshot, commitSharedSnapshot } from "./js/services/schedule-storage.js";
+import { writeLocalSnapshot, commitSharedSnapshot, getRecoverySnapshot } from "./js/services/schedule-storage.js";
 import * as scheduleDomain from "./js/domain/schedule.js";
 import { createUiFeedback } from "./js/ui/feedback.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
@@ -244,6 +244,7 @@ function save() {
           const normalized = validateAndNormalize(latest);
           if (normalized.ok) {
             lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
+            lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
             state = normalized.state;
             writeLocalSnapshot(STORAGE_KEY, state);
             renderTimetable();
@@ -266,10 +267,12 @@ function save() {
       // The in-memory UI may already reflect this edit. Revert it to the last
       // confirmed snapshot and invalidate later queued snapshots based on it.
       saveGeneration += 1;
-      const rollback = lastCloudSnapshot || lastConfirmedLocalSnapshot;
-      state = JSON.parse(JSON.stringify(rollback));
-      lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(rollback));
-      writeLocalSnapshot(STORAGE_KEY, rollback);
+      const rollback = getRecoverySnapshot(lastCloudSnapshot, lastConfirmedLocalSnapshot);
+      state = rollback || {};
+      if (rollback) {
+        lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(rollback));
+        writeLocalSnapshot(STORAGE_KEY, rollback);
+      }
       cloudState.write = { status: 'failed', error };
       renderCloudStatus();
       setStorageWarning('The cloud save failed. The unconfirmed change was reverted; your last confirmed schedule has been restored.');
