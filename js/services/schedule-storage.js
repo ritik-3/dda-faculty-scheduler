@@ -37,3 +37,8 @@ export function getRecoverySnapshot(lastCloudSnapshot, lastConfirmedLocalSnapsho
   const source = lastCloudSnapshot ?? lastConfirmedLocalSnapshot;
   return source == null ? null : JSON.parse(JSON.stringify(source));
 }
+
+/** Capture the correct compare-and-set base for a queued local save. */
+export function getQueuedSaveBase(queuedSnapshot, lastCloudSnapshot) {
+  return queuedSnapshot ?? lastCloudSnapshot ?? null;
+}
