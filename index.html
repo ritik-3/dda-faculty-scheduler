@@ -78,7 +78,7 @@
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { database, sharedScheduleRef, firebaseAuth, onValue, runTransaction, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./js/services/firebase.js";
+import { database, sharedScheduleRef, firebaseAuth, onValue, get, runTransaction, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./js/services/firebase.js";
 import { ADMIN_UIDS } from "./js/config.js";
 import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
 import { formatHour, uid, esc } from "./js/core/utils.js";
@@ -143,7 +143,7 @@ async function initializeCloudFromLocal() {
   try {
     state.version = CURRENT_VERSION;
     const initialSnapshot = JSON.parse(JSON.stringify(state));
-    const result = await commitSharedSnapshot(sharedScheduleRef, null, initialSnapshot, runTransaction);
+    const result = await commitSharedSnapshot(sharedScheduleRef, null, initialSnapshot, runTransaction, get);
     if (!result.committed) {
       // Another administrator may have initialized the database at the same time.
       // Preserve that first successful write rather than replacing it with local data.
@@ -248,7 +248,7 @@ function save() {
   saveQueue = saveQueue.then(async () => {
     if (queuedGeneration !== saveGeneration) return false;
     try {
-      const result = await commitSharedSnapshot(sharedScheduleRef, expectedSnapshot, snapshot, runTransaction);
+      const result = await commitSharedSnapshot(sharedScheduleRef, expectedSnapshot, snapshot, runTransaction, get);
       if (!result.committed) {
         saveGeneration += 1;
         queuedSaveSnapshot = null;
