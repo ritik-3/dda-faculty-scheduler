@@ -86,6 +86,7 @@ import { defaultState, validateAndNormalize } from "./js/core/validation.js";
 import { writeLocalSnapshot, commitSharedSnapshot, getRecoverySnapshot } from "./js/services/schedule-storage.js";
 import * as scheduleDomain from "./js/domain/schedule.js";
 import { createUiFeedback } from "./js/ui/feedback.js";
+import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
 import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
 
@@ -483,44 +484,11 @@ async function executeScheduleCopy(preview) {
 function renderTimetable() {
   renderDays();renderSummary();renderFacultyTiles();
   const host=$('tableHost');
-  if(!state.batches.length){host.innerHTML=`<div class="empty-state"><strong>No batches added</strong>Add your first batch from the Manage section.</div>`;updateMergeButton();return;}
-  const day=DAYS[selectedDay],batchIndex=new Map(state.batches.map((b,i)=>[b.id,i]));
-  const skip=new Set(),sharedByStart=new Map();
-  for(let time=0;time<TIMES.length;time++){
-    state.sessions.filter(s=>s.day===day&&s.time===time&&s.batchIds.length>1).forEach(session=>{
-      const indexes=session.batchIds.map(id=>batchIndex.get(id)).filter(Number.isInteger).sort((x,y)=>x-y);
-      if(indexes.length<2)return;
-      if(indexes.every((v,i)=>i===0||v===indexes[i-1]+1)){
-        sharedByStart.set(`${indexes[0]}:${time}`,{session,rowSpan:indexes.length});
-        indexes.slice(1).forEach(index=>skip.add(`${index}:${time}`));
-      }
-    });
-  }
-  let html=`<table class="timetable ${compactMode?'compact':''}"><thead><tr><th>Batch</th>${TIMES.map(t=>`<th>${t.label}</th>`).join('')}</tr></thead><tbody>`;
-  const dailyCounts=getDayCounts(day);
-  state.batches.forEach((b,rowIndex)=>{
-    const count=dailyCounts.get(b.id)||0;
-    html+=`<tr><td class="batch-name">${esc(b.name)}<span class="batch-meta">${count}/2 classes</span></td>`;
-    TIMES.forEach((slot,time)=>{
-      if(skip.has(`${rowIndex}:${time}`))return;
-      const shared=sharedByStart.get(`${rowIndex}:${time}`);
-      const session=shared?.session||sessionFor(b.id,day,time),rowSpan=shared?.rowSpan||1;
-      const selected=selectedCells.some(cell=>cell.batchId===b.id&&cell.time===time);
-      if(session){
-        const f=faculty(session.facultyId),sub=subject(session.subjectId),palette=facultyPalette(f);
-        const incomplete=!session.facultyId||!session.subjectId,merged=session.batchIds.length>1;
-        const background=incomplete?'#f0f1f5':merged?'#fff0c8':palette[0],ink=incomplete?'#646a7a':merged?'#795800':palette[1];
-        html+=`<td ${rowSpan>1?`rowspan="${rowSpan}"`:''}><div class="slot assigned ${selected?'selected':''}" data-bid="${esc(b.id)}" data-time="${time}" data-sid="${esc(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace">
-          <span class="teacher">${esc(f?.name||'Unassigned')}</span><span class="subject">${esc(sub?.name||'Choose subject')}</span>
-          ${merged?`<span class="merged">Shared · ${session.batchIds.length} batches</span>`:''}
-          ${canEdit()?`<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${esc(session.id)}">×</button>`:''}</div></td>`;
-      }else{
-        html+=`<td><div class="slot empty ${selected?'drag-over':''}" data-bid="${esc(b.id)}" data-time="${time}" title="${canEdit()?'Add class':'Empty time slot'}" aria-label="${canEdit()?'Add class':'Empty time slot'}">${mergeMode?'Select':'＋'}</div></td>`;
-      }
-    });
-    html+='</tr>';
+  host.innerHTML=renderTimetableMarkup({
+    state, day:DAYS[selectedDay], times:TIMES, selectedCells, compactMode, mergeMode,
+    canEdit, getDayCounts, sessionFor, faculty, subject, facultyPalette, escape:esc
   });
-  html+='</tbody></table>';host.innerHTML=html;
+  if(!state.batches.length){updateMergeButton();return;}
   host.querySelectorAll('.slot').forEach(slot=>{
     slot.addEventListener('dragover',event=>{if(!canEdit())return;event.preventDefault();slot.classList.add('drag-over');});
     slot.addEventListener('dragleave',()=>slot.classList.remove('drag-over'));
