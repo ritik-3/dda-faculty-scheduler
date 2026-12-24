@@ -21,9 +21,9 @@ function stableSerialize(value) {
 }
 
 // Compare-and-set protects this operation from overwriting a newer shared schedule.
-export async function commitSharedSnapshot(sharedRef, expectedState, nextState) {
+export async function commitSharedSnapshot(sharedRef, expectedState, nextState, transaction = runTransaction) {
   const expected = stableSerialize(expectedState);
-  const result = await runTransaction(sharedRef, current => {
+  const result = await transaction(sharedRef, current => {
     if (current == null || stableSerialize(current) !== expected) return;
     return nextState;
   }, { applyLocally: false });
