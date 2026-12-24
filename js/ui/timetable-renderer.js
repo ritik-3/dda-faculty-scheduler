@@ -1,0 +1,70 @@
+import { esc as defaultEscape } from "../core/utils.js";
+
+/**
+ * Build timetable markup without touching the DOM. Event wiring remains in the app
+ * shell so rendering can be tested independently of browser/Firebase dependencies.
+ */
+export function renderTimetableMarkup({
+  state, day, times, selectedCells = [], compactMode = false, mergeMode = false,
+  canEdit = () => false, getDayCounts, sessionFor, faculty, subject,
+  facultyPalette, escape = defaultEscape
+}) {
+  if (!state.batches.length) {
+    return '<div class="empty-state"><strong>No batches added</strong>Add your first batch from the Manage section.</div>';
+  }
+
+  const batchIndex = new Map(state.batches.map((batch, index) => [batch.id, index]));
+  const skip = new Set();
+  const sharedByStart = new Map();
+
+  for (let time = 0; time < times.length; time++) {
+    state.sessions
+      .filter(session => session.day === day && session.time === time && session.batchIds.length > 1)
+      .forEach(session => {
+        const indexes = session.batchIds
+          .map(id => batchIndex.get(id))
+          .filter(Number.isInteger)
+          .sort((a, b) => a - b);
+        if (indexes.length < 2) return;
+        if (indexes.every((value, index) => index === 0 || value === indexes[index - 1] + 1)) {
+          sharedByStart.set(`${indexes[0]}:${time}`, { session, rowSpan: indexes.length });
+          indexes.slice(1).forEach(index => skip.add(`${index}:${time}`));
+        }
+      });
+  }
+
+  let html = `<table class="timetable ${compactMode ? 'compact' : ''}"><thead><tr><th>Batch</th>${times.map(time => `<th>${time.label}</th>`).join('')}</tr></thead><tbody>`;
+  const dailyCounts = getDayCounts(day);
+
+  state.batches.forEach((batch, rowIndex) => {
+    const count = dailyCounts.get(batch.id) || 0;
+    html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta">${count}/2 classes</span></td>`;
+    times.forEach((slot, time) => {
+      if (skip.has(`${rowIndex}:${time}`)) return;
+      const shared = sharedByStart.get(`${rowIndex}:${time}`);
+      const session = shared?.session || sessionFor(batch.id, day, time);
+      const rowSpan = shared?.rowSpan || 1;
+      const selected = selectedCells.some(cell => cell.batchId === batch.id && cell.time === time);
+
+      if (session) {
+        const teacher = faculty(session.facultyId);
+        const course = subject(session.subjectId);
+        const palette = facultyPalette(teacher);
+        const incomplete = !session.facultyId || !session.subjectId;
+        const merged = session.batchIds.length > 1;
+        const background = incomplete ? '#f0f1f5' : merged ? '#fff0c8' : palette[0];
+        const ink = incomplete ? '#646a7a' : merged ? '#795800' : palette[1];
+        html += `<td ${rowSpan > 1 ? `rowspan="${rowSpan}"` : ''}><div class="slot assigned ${selected ? 'selected' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" data-sid="${escape(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace">
+          <span class="teacher">${escape(teacher?.name || 'Unassigned')}</span><span class="subject">${escape(course?.name || 'Choose subject')}</span>
+          ${merged ? `<span class="merged">Shared · ${session.batchIds.length} batches</span>` : ''}
+          ${canEdit() ? `<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${escape(session.id)}">×</button>` : ''}</div></td>`;
+      } else {
+        const actionLabel = canEdit() ? 'Add class' : 'Empty time slot';
+        html += `<td><div class="slot empty ${selected ? 'drag-over' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" title="${actionLabel}" aria-label="${actionLabel}">${mergeMode ? 'Select' : '＋'}</div></td>`;
+      }
+    });
+    html += '</tr>';
+  });
+
+  return html + '</tbody></table>';
+}
