@@ -15,10 +15,23 @@ export async function writeSharedSnapshot(sharedRef, state, setValue) {
   return { ok: true };
 }
 
+// Realtime Database omits null-valued object properties (and empty child
+// objects). Compare the values Firebase can actually persist, not the richer
+// in-memory objects produced by validation.
+function firebaseComparableValue(value, isRoot = false) {
+  if (Array.isArray(value)) return value.map(item => item === undefined ? null : firebaseComparableValue(item));
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value)
+      .filter(([, child]) => child !== null && child !== undefined)
+      .map(([key, child]) => [key, firebaseComparableValue(child)]);
+    if (!isRoot && entries.length === 0) return undefined;
+    return Object.fromEntries(entries.filter(([, child]) => child !== undefined));
+  }
+  return value;
+}
+
 function stableSerialize(value) {
-  if (Array.isArray(value)) return `[${value.map(stableSerialize).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableSerialize(value[key])}`).join(",")}}`;
-  return JSON.stringify(value);
+  return JSON.stringify(firebaseComparableValue(value, true));
 }
 
 // Compare-and-set protects this operation from overwriting a newer shared schedule.
