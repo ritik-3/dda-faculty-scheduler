@@ -25,7 +25,14 @@ export function validateAndNormalize(raw) {
       if (seenIds.has(id)) errors.push(`Duplicate ${type} ID: ${id}.`);
       if (seenNames.has(lower)) errors.push(`Duplicate ${type} name: ${name}.`);
       seenIds.add(id); seenNames.add(lower);
-      result.push({id, name, ...(type === 'faculty' ? {subjectIds:Array.isArray(item.subjectIds) ? [...new Set(item.subjectIds.filter(v => typeof v === 'string'))] : []} : {})});
+      let subjectIds = [];
+      if (type === 'faculty') {
+        if (item.subjectIds !== undefined && !Array.isArray(item.subjectIds)) errors.push(`Invalid subject list for faculty ${name}.`);
+        const values = Array.isArray(item.subjectIds) ? item.subjectIds : [];
+        if (values.some(value => typeof value !== 'string' || !value.trim())) errors.push(`Invalid subject reference for faculty ${name}.`);
+        subjectIds = [...new Set(values.filter(value => typeof value === 'string' && value.trim()))];
+      }
+      result.push({id, name, ...(type === 'faculty' ? {subjectIds} : {})});
     }
     return result;
   };
@@ -42,11 +49,17 @@ export function validateAndNormalize(raw) {
     });
   }
 
+  if (raw.availability !== undefined && (!raw.availability || typeof raw.availability !== 'object' || Array.isArray(raw.availability))) {
+    errors.push('Invalid faculty availability data.');
+  }
   const rawAvailability = raw.availability && typeof raw.availability === 'object' && !Array.isArray(raw.availability) ? raw.availability : {};
   for (const f of clean.faculty) {
-    const days = rawAvailability[f.id] && typeof rawAvailability[f.id] === 'object' ? rawAvailability[f.id] : {};
+    const rawDays = rawAvailability[f.id];
+    if (rawDays !== undefined && (!rawDays || typeof rawDays !== 'object' || Array.isArray(rawDays))) errors.push(`Invalid availability days for ${f.name}.`);
+    const days = rawDays && typeof rawDays === 'object' && !Array.isArray(rawDays) ? rawDays : {};
     clean.availability[f.id] = {};
     for (const day of DAYS) {
+      if (days[day] !== undefined && !Array.isArray(days[day])) errors.push(`Invalid availability values for ${f.name} on ${day}.`);
       const values = Array.isArray(days[day]) ? days[day] : [];
       const valid = [...new Set(values.filter(v => Number.isInteger(v) && v >= 0 && v < TIMES.length))];
       if (valid.length !== values.length) errors.push(`Invalid availability values for ${f.name} on ${day}.`);
@@ -63,8 +76,11 @@ export function validateAndNormalize(raw) {
       time: rawSession.time,
       facultyId: rawSession.facultyId ?? null,
       subjectId: rawSession.subjectId ?? null,
-      batchIds: Array.isArray(rawSession.batchIds) ? [...new Set(rawSession.batchIds.filter(v=>typeof v==='string'))] : []
+      batchIds: Array.isArray(rawSession.batchIds) ? [...new Set(rawSession.batchIds.filter(v=>typeof v==='string' && v.trim()))] : []
     };
+    if (rawSession.facultyId != null && (typeof rawSession.facultyId !== 'string' || !rawSession.facultyId.trim())) errors.push(`Invalid faculty reference in session ${s.id}.`);
+    if (rawSession.subjectId != null && (typeof rawSession.subjectId !== 'string' || !rawSession.subjectId.trim())) errors.push(`Invalid subject reference in session ${s.id}.`);
+    if (!Array.isArray(rawSession.batchIds) || rawSession.batchIds.some(value => typeof value !== 'string' || !value.trim())) errors.push(`Invalid batch references in session ${s.id}.`);
     if (!s.id || sessionIds.has(s.id)) errors.push('Missing or duplicate session ID.');
     sessionIds.add(s.id);
     if (!DAYS.includes(s.day)) errors.push(`Invalid day in session ${s.id}.`);
