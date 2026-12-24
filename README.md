@@ -33,7 +33,7 @@ A lightweight weekly faculty and batch scheduling tool built with plain HTML, CS
 
 - Firebase Realtime Database at `scheduler/state` is the shared schedule source. The app also keeps a browser `localStorage` cache where browser storage is available.
 - Visitors can view the schedule without signing in. Only the configured administrator UIDs can edit; Firebase database rules must enforce the same access policy.
-- Schedule edits are serialized in the browser and committed with a Firebase Realtime Database transaction that compares the latest confirmed shared snapshot. If another administrator has changed the schedule, the stale write is rejected and the latest valid snapshot is loaded instead of being overwritten. This is basic conflict protection, not a collaborative editing or server-backed undo/redo system.
+- Schedule edits are serialized in the browser and committed with a Firebase Realtime Database compare-and-set transaction. Each queued edit keeps the snapshot baseline from when it was enqueued; consecutive local edits can build on earlier queued edits, while an unrelated remote update causes a stale write to be rejected and the latest valid snapshot to load. This is conflict protection, not collaborative field-level merging or server-backed undo/redo.
 - Use **Export backup** regularly. The JSON backup contains faculty, batches, subjects, availability and sessions.
 - Import validates the backup before replacing the current schedule. If current data exists, the app downloads a pre-import backup first.
 - The app can open and migrate the earlier version-1 backup format to the current format.
@@ -43,7 +43,7 @@ A lightweight weekly faculty and batch scheduling tool built with plain HTML, CS
 ## Important limitations
 
 - The timetable currently retains weekday-specific records and availability. The approved common Monday–Saturday schedule model has not been migrated or activated. Do not assume weekday schedules are already identical.
-- Multi-admin writes are currently last-write-wins. Concurrent administrator edits can overwrite one another; coordinate edits until transaction-based conflict protection is added.
+- Concurrent administrator edits are protected by whole-snapshot compare-and-set. If two admins edit from the same baseline, one write can succeed and the stale write is rejected; the losing admin must reload/reapply their change. This behaviour still needs controlled Firebase multi-admin integration testing.
 - Browser site-data cleanup can remove the local cache. Keep JSON backups in a safe location.
 - The UI improvements on the feature branch must be verified in a browser before being treated as production-ready.
 
@@ -83,7 +83,7 @@ npm test
 npm run check
 ```
 
-The Node test suite covers extracted schedule-domain helpers and copy-planner duplicate/conflict behaviour. The copy operation uses a Firebase Realtime Database transaction to compare the reviewed source state before writing, so a newer shared schedule aborts the copy instead of being overwritten. Other legacy save workflows still use the existing full-state write path and do not yet have multi-admin transaction protection. Browser interaction and Firebase integration still require a browser test run with a test Firebase project or a controlled mock; passing unit tests do not establish cloud write safety.
+The Node test suite covers schedule-domain helpers, copy-planner conflicts and duplicate handling, backup normalization/validation, storage compare-and-set semantics, save-queue baselines, timetable rendering and cloud-status resolution. The copy operation uses a Firebase Realtime Database transaction to compare the reviewed source state before writing, so a newer shared schedule aborts the copy instead of being overwritten. Other legacy save workflows still use the existing full-state write path and do not yet have multi-admin transaction protection. Browser interaction and Firebase integration still require a browser test run with a test Firebase project or a controlled mock; passing unit tests do not establish cloud write safety.
 
 Run the app through an HTTP server (not `file://`):
 
