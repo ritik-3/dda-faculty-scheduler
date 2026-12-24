@@ -100,6 +100,7 @@ let firstCloudSnapshot = true;
 let cloudInitializationPending = false;
 let lastCloudSnapshot = null;
 let saveQueue = Promise.resolve();
+let saveGeneration = 0;
 function canEdit() {
   return isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.error;
 }
@@ -210,10 +211,13 @@ function save() {
 
   // Serialize local writes and compare against the latest confirmed cloud snapshot.
   // A stale administrator snapshot is rejected rather than replacing newer shared data.
+  const queuedGeneration = saveGeneration;
   saveQueue = saveQueue.then(async () => {
+    if (queuedGeneration !== saveGeneration) return;
     try {
       const result = await commitSharedSnapshot(sharedScheduleRef, lastCloudSnapshot, snapshot);
       if (!result.committed) {
+        saveGeneration += 1;
         const latest = result.snapshot;
         if (latest) {
           const normalized = validateAndNormalize(latest);
