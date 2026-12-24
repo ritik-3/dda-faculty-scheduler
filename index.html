@@ -209,6 +209,8 @@ function loadState() {
   }
 }
 let state = loadState();
+// Keep the last locally confirmed snapshot separate from optimistic in-memory edits.
+let lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(state));
 let selectedDay = 0;
 let compactMode = false;
 try { compactMode = localStorage.getItem('ddaSchedulerCompact') === '1'; } catch (error) {}
@@ -224,10 +226,8 @@ function save() {
   }
   state.version = CURRENT_VERSION;
   const snapshot = JSON.parse(JSON.stringify(state));
-  const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
-  if (!localResult.ok) setStorageWarning('Browser backup storage is unavailable. Changes will still be saved to the shared cloud database.');
-  else setStorageWarning('');
   cloudState.write = { status: 'saving', error: null };
+  setStorageWarning('');
   renderCloudStatus();
 
   // Serialize local writes and compare against the latest confirmed cloud snapshot.
@@ -256,15 +256,26 @@ function save() {
         return;
       }
       lastCloudSnapshot = JSON.parse(JSON.stringify(snapshot));
+      lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(snapshot));
+      const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
       cloudState.database.hasData = true;
       cloudState.write = { status: 'saved', error: null };
-      setStorageWarning('');
+      setStorageWarning(localResult.ok ? '' : 'Cloud save succeeded, but browser backup storage is unavailable.');
       renderCloudStatus();
     } catch (error) {
+      // The in-memory UI may already reflect this edit. Revert it to the last
+      // confirmed snapshot and invalidate later queued snapshots based on it.
+      saveGeneration += 1;
+      const rollback = lastCloudSnapshot || lastConfirmedLocalSnapshot;
+      state = JSON.parse(JSON.stringify(rollback));
+      lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(rollback));
+      writeLocalSnapshot(STORAGE_KEY, rollback);
       cloudState.write = { status: 'failed', error };
       renderCloudStatus();
-      setStorageWarning('Your change could not be confirmed by Firebase. The local snapshot remains available; export a backup before leaving this page.');
-      notify('Cloud sync failed. The local backup remains on this device.');
+      setStorageWarning('The cloud save failed. The unconfirmed change was reverted; your last confirmed schedule has been restored.');
+      renderTimetable();
+      if (canEdit()) renderManage();
+      notify('Cloud save failed. Your last confirmed schedule has been restored; please retry your change.');
     }
   });
   return true;
