@@ -117,7 +117,7 @@ test("server refresh detects a genuinely stale baseline before transaction", asy
   const latest = { version: 2, sessions: [{ id: "remote" }] };
   let calls = 0;
   const result = await commitSharedSnapshot("schedule-ref", expected, { version: 2, sessions: [{ id: "local" }] },
-    async () => { calls += 1; return { committed: true, snapshot: { val: () => ({}) }; },
+    async () => { calls += 1; return { committed: true, snapshot: { val: () => ({}) } }; },
     async () => ({ val: () => latest }));
   assert.equal(result.committed, false);
   assert.equal(calls, 0);
