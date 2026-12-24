@@ -111,6 +111,9 @@ The cloud-status resolver's focused test file was run in an isolated Node test h
 - [x] Backup validation rejects faculty double-booking, unavailable assignments and more than two classes per batch/day.
 - [x] Copy planner tests cover destination occupancy, weekday-specific availability, daily limits, faculty collisions, subject eligibility, duplicate detection and preservation of unrelated valid candidates.
 
-Latest verified automated run at the time of this documentation update: GitHub Actions run #53 passed both npm test and npm run check. Subsequent copy-planner regression tests and documentation updates must be checked against their own latest run before treating this section as fully current.
+Latest verified automated run before the current security-rules additions: GitHub Actions run #59 passed both npm test and npm run check. The new security-rules tests and subsequent documentation updates require their own latest run before being marked verified.
 
 Remaining external verification is still required: the workflow does not exercise a real Firebase project, Firebase security rules, or a real browser session. No production Firebase data or GitHub Pages deployment has been changed by this work.
+
+- [x] Add a Realtime Database rules example with public read and admin-UID-only writes for `scheduler/state`.
+- [x] Add a regression test that parses the rules example and checks its configured admin UID allowlist.
