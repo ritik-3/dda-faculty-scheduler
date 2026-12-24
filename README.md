@@ -33,7 +33,7 @@ A lightweight weekly faculty and batch scheduling tool built with plain HTML, CS
 
 - Firebase Realtime Database at `scheduler/state` is the shared schedule source. The app also keeps a browser `localStorage` cache where browser storage is available.
 - Visitors can view the schedule without signing in. Only the configured administrator UIDs can edit; Firebase database rules must enforce the same access policy.
-- The current save implementation writes the full state with Firebase `set()`. It does not yet provide atomic multi-admin conflict detection, server-backed undo/redo or change history. Avoid simultaneous edits by multiple administrators until those protections are implemented.
+- Schedule edits are serialized in the browser and committed with a Firebase Realtime Database transaction that compares the latest confirmed shared snapshot. If another administrator has changed the schedule, the stale write is rejected and the latest valid snapshot is loaded instead of being overwritten. This is basic conflict protection, not a collaborative editing or server-backed undo/redo system.
 - Use **Export backup** regularly. The JSON backup contains faculty, batches, subjects, availability and sessions.
 - Import validates the backup before replacing the current schedule. If current data exists, the app downloads a pre-import backup first.
 - The app can open and migrate the earlier version-1 backup format to the current format.
