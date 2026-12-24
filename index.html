@@ -212,7 +212,6 @@ function save() {
   // A stale administrator snapshot is rejected rather than replacing newer shared data.
   saveQueue = saveQueue.then(async () => {
     try {
-      if (!lastCloudSnapshot) throw new Error('The shared schedule has not finished loading.');
       const result = await commitSharedSnapshot(sharedScheduleRef, lastCloudSnapshot, snapshot);
       if (!result.committed) {
         const latest = result.snapshot;
@@ -837,6 +836,7 @@ onValue(sharedScheduleRef, snapshot => {
     if (canEdit()) renderManage();
     if (!initialSnapshot && previous !== JSON.stringify(state)) notify('Shared timetable updated from another device.');
   } else {
+    lastCloudSnapshot = null;
     renderCloudStatus();
     if (isAdmin) initializeCloudFromLocal();
   }
