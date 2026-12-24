@@ -22,9 +22,17 @@ function stableSerialize(value) {
 }
 
 // Compare-and-set protects this operation from overwriting a newer shared schedule.
-export async function commitSharedSnapshot(sharedRef, expectedState, nextState, transaction) {
+export async function commitSharedSnapshot(sharedRef, expectedState, nextState, transaction, readSnapshot) {
   if (typeof transaction !== "function") throw new TypeError("A shared database transaction adapter is required.");
+  if (typeof readSnapshot !== "function") throw new TypeError("A server snapshot reader is required.");
   const expected = stableSerialize(expectedState);
+  // Refresh the server value first: a transaction can initially see an incomplete
+  // local cache and abort before its server-side retry has a chance to run.
+  const serverSnapshot = await readSnapshot(sharedRef);
+  const serverValue = serverSnapshot.val();
+  if (stableSerialize(serverValue) !== expected) return { committed: false, snapshot: serverValue };
+  // The transaction remains the final compare-and-set guard against a write
+  // racing between this read and the transaction commit.
   const result = await transaction(sharedRef, current => {
     if (stableSerialize(current) !== expected) return;
     return nextState;
