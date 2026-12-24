@@ -760,7 +760,7 @@ function importBackup(file){
   if(file.size>5*1024*1024){notify('Backup file is too large (maximum 5 MB).');return;}
   const reader=new FileReader();
   reader.onerror=()=>notify('Could not read this file.');
-  reader.onload=()=>{
+  reader.onload=async()=>{
     let parsed;
     try{parsed=JSON.parse(reader.result);}catch(error){notify('This file is not valid JSON.');return;}
     const result=validateAndNormalize(parsed);
@@ -769,7 +769,7 @@ function importBackup(file){
     const hadData=state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length;
     if(hadData)downloadBackup('before-import');
     state=result.state;
-    if(save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('Backup restored successfully.');}
+    if(await save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('Backup restored successfully.');}
   };
   reader.readAsText(file);
 }
@@ -781,7 +781,7 @@ function openLoadDemoConfirmation(){
   $('demoAcknowledge').onchange=event=>{$('demoConfirm').disabled=!event.target.checked;};
   $('demoConfirm').onclick=()=>{closeModal();loadDemo();};
 }
-function loadDemo(){
+async function loadDemo(){
   if(!canEdit())return;
   if(!window.confirm('Final confirmation: replace the shared timetable with demo data? This affects every connected device.'))return;
   const hasExistingData=!!(state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length);
@@ -796,7 +796,7 @@ function loadDemo(){
     {id:uid('session'),day:'Monday',time:1,facultyId:'faculty_gagan',subjectId:'sub_sql',batchIds:['batch_02']},
     {id:uid('session'),day:'Tuesday',time:2,facultyId:'faculty_ankit',subjectId:'sub_sql',batchIds:['batch_01','batch_02']}
   ];
-  if(!save())return;
+  if(!await save())return;
   selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('Demo data loaded.');
 }
 
@@ -809,10 +809,10 @@ $('settingsExport').onclick=()=>{downloadBackup();notify('Backup downloaded.');}
 $('importBtn').onclick=()=>{if(canEdit())$('importFile').click();};
 $('importFile').onchange=event=>{const file=event.target.files?.[0];if(file)importBackup(file);event.target.value='';};
 $('settingsDemo').onclick=openLoadDemoConfirmation;
-$('resetBtn').onclick=()=>{
+$('resetBtn').onclick=async()=>{
   if(!canEdit())return;
   if(!confirm('Delete ALL shared scheduler data? This affects every connected device. Export a backup first if you may need it.'))return;
-  state=defaultState();if(save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('All data reset.');}
+  state=defaultState();if(await save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('All data reset.');}
 };
 onAuthStateChanged(firebaseAuth, user => {
   currentAuthUser = user || null;
