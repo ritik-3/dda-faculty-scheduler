@@ -102,6 +102,9 @@ let cloudInitializationPending = false;
 let lastCloudSnapshot = null;
 let saveQueue = Promise.resolve();
 let saveGeneration = 0;
+// Latest local snapshot already queued for saving. A following local edit may
+// build on it, but must never silently rebase over an unrelated remote update.
+let queuedSaveSnapshot = null;
 function canEdit() {
   return isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.error;
 }
@@ -237,12 +240,18 @@ function save() {
   // Serialize local writes and compare against the latest confirmed cloud snapshot.
   // A stale administrator snapshot is rejected rather than replacing newer shared data.
   const queuedGeneration = saveGeneration;
+  // Capture the compare-and-set base when this edit is enqueued, not when it
+  // eventually reaches the front of the queue. Otherwise a remote listener
+  // update could silently become the baseline for an older local edit.
+  const expectedSnapshot = queuedSaveSnapshot ?? lastCloudSnapshot;
+  queuedSaveSnapshot = snapshot;
   saveQueue = saveQueue.then(async () => {
     if (queuedGeneration !== saveGeneration) return false;
     try {
-      const result = await commitSharedSnapshot(sharedScheduleRef, lastCloudSnapshot, snapshot, runTransaction);
+      const result = await commitSharedSnapshot(sharedScheduleRef, expectedSnapshot, snapshot, runTransaction);
       if (!result.committed) {
         saveGeneration += 1;
+        queuedSaveSnapshot = null;
         const latest = result.snapshot;
         if (latest) {
           const normalized = validateAndNormalize(latest);
@@ -261,6 +270,7 @@ function save() {
         return false;
       }
       lastCloudSnapshot = JSON.parse(JSON.stringify(snapshot));
+      if (queuedSaveSnapshot === snapshot) queuedSaveSnapshot = null;
       lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(snapshot));
       const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
       cloudState.database.hasData = true;
@@ -272,6 +282,7 @@ function save() {
       // The in-memory UI may already reflect this edit. Revert it to the last
       // confirmed snapshot and invalidate later queued snapshots based on it.
       saveGeneration += 1;
+      queuedSaveSnapshot = null;
       const rollback = getRecoverySnapshot(lastCloudSnapshot, lastConfirmedLocalSnapshot);
       state = rollback || defaultState();
       if (rollback) {
