@@ -45,3 +45,11 @@ test("compare-and-set supports the first write to an empty database", async () =
   assert.equal(result.committed, true);
   assert.deepEqual(result.snapshot, next);
 });
+
+test("first-write compare-and-set rejects when another admin already initialized the database", async () => {
+  const latest = { version: 2, sessions: [{ id: "remote-first" }] };
+  const attempted = { version: 2, sessions: [{ id: "local-first" }] };
+  const result = await commitSharedSnapshot("schedule-ref", null, attempted, fakeTransaction(latest));
+  assert.equal(result.committed, false);
+  assert.deepEqual(result.snapshot, latest);
+});
