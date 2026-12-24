@@ -226,7 +226,7 @@ let draggedFacultyId = null;
 function save() {
   if (!canEdit()) {
     notify('Sign in with the admin account to change the shared timetable.');
-    return false;
+    return Promise.resolve(false);
   }
   state.version = CURRENT_VERSION;
   const snapshot = JSON.parse(JSON.stringify(state));
@@ -238,7 +238,7 @@ function save() {
   // A stale administrator snapshot is rejected rather than replacing newer shared data.
   const queuedGeneration = saveGeneration;
   saveQueue = saveQueue.then(async () => {
-    if (queuedGeneration !== saveGeneration) return;
+    if (queuedGeneration !== saveGeneration) return false;
     try {
       const result = await commitSharedSnapshot(sharedScheduleRef, lastCloudSnapshot, snapshot, runTransaction);
       if (!result.committed) {
@@ -258,7 +258,7 @@ function save() {
         cloudState.write = { status: 'failed', error: 'schedule-conflict' };
         renderCloudStatus();
         notify('Another administrator updated the schedule. Your stale change was not saved; the latest schedule has been loaded.');
-        return;
+        return false;
       }
       lastCloudSnapshot = JSON.parse(JSON.stringify(snapshot));
       lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(snapshot));
@@ -267,6 +267,7 @@ function save() {
       cloudState.write = { status: 'saved', error: null };
       setStorageWarning(localResult.ok ? '' : 'Cloud save succeeded, but browser backup storage is unavailable.');
       renderCloudStatus();
+      return true;
     } catch (error) {
       // The in-memory UI may already reflect this edit. Revert it to the last
       // confirmed snapshot and invalidate later queued snapshots based on it.
@@ -283,9 +284,10 @@ function save() {
       renderTimetable();
       if (canEdit()) renderManage();
       notify('Cloud save failed. Your last confirmed schedule has been restored; please retry your change.');
+      return false;
     }
   });
-  return true;
+  return saveQueue;
 }
 function faculty(id) { return scheduleDomain.faculty(state,id); }
 function batch(id) { return scheduleDomain.batch(state,id); }
@@ -556,7 +558,7 @@ function openAssignmentForm(data,sessionId=null) {
   };
   if(existing && existing.batchIds.length>1)$('unmergeFromEdit').onclick=()=>{closeModal();unmergeSession(existing.id);};
   if(existing)$('deleteFromEdit').onclick=()=>{closeModal();removeSession(existing.id);};
-  $('assignmentForm').onsubmit=event=>{
+  $('assignmentForm').onsubmit=async event=>{
     event.preventDefault();
     const facultyId=$('assignFaculty').value||null,subjectId=$('assignSubject').value||null;
     const f=faculty(facultyId);
@@ -574,7 +576,8 @@ function openAssignmentForm(data,sessionId=null) {
     }else{
       existing.facultyId=f.id;existing.subjectId=subjectId;
     }
-    save();closeModal();renderTimetable();notify('Class saved.');
+    if(!await save())return;
+    closeModal();renderTimetable();notify('Class saved.');
   };
 }
 function editSession(id){
@@ -582,13 +585,15 @@ function editSession(id){
   const s=state.sessions.find(item=>item.id===id);if(!s)return;
   openAssignmentForm({batchIds:s.batchIds,day:s.day,time:s.time,facultyId:s.facultyId},id);
 }
-function removeSession(id){
+async function removeSession(id){
   if(!canEdit())return;
   const s=state.sessions.find(item=>item.id===id);if(!s)return;
   if(!confirm('Remove this class slot from every batch participating in it?'))return;
-  state.sessions=state.sessions.filter(item=>item.id!==id);save();renderTimetable();notify('Class slot removed.');
+  state.sessions=state.sessions.filter(item=>item.id!==id);
+  if(!await save())return;
+  renderTimetable();notify('Class slot removed.');
 }
-function unmergeSession(id){
+async function unmergeSession(id){
   if(!canEdit())return;
   const session=state.sessions.find(item=>item.id===id);if(!session||session.batchIds.length<2)return;
   const batchNames=session.batchIds.map(id=>batch(id)?.name||'Unknown batch').join(', ');
@@ -598,7 +603,8 @@ function unmergeSession(id){
   otherBatches.forEach(batchId=>state.sessions.push({
     id:uid('session'),day:session.day,time:session.time,facultyId:null,subjectId:session.subjectId,batchIds:[batchId]
   }));
-  save();renderTimetable();notify('Shared class split. Assign faculty to the new unassigned slots.');
+  if(!await save())return;
+  renderTimetable();notify('Shared class split. Assign faculty to the new unassigned slots.');
 }
 function toggleMergeCell(batchId,time){
   if(!canEdit())return;
@@ -608,7 +614,7 @@ function toggleMergeCell(batchId,time){
   if(new Set(selectedCells.map(cell=>cell.time)).size>1){selectedCells.pop();notify('Select batch cells in the same time slot.');}
   renderTimetable();
 }
-function finishMerge(){
+async function finishMerge(){
   if(!canEdit())return;
   if(!mergeMode){mergeMode=true;selectedCells=[];notify('Select two or more batch cells in the same time slot. Existing classes can be included.');renderTimetable();return;}
   if(selectedCells.length<2){mergeMode=false;selectedCells=[];renderTimetable();notify('Merge cancelled.');return;}
@@ -633,7 +639,8 @@ function finishMerge(){
     target.subjectId=preferredSubject;
     target.facultyId=teacherChanged ? null : (preferredFaculty || target.facultyId || null);
     state.sessions=state.sessions.filter(s=>s.id===target.id||!existing.some(other=>other.id===s.id));
-    save();mergeMode=false;selectedCells=[];renderTimetable();
+    if(!await save())return;
+    mergeMode=false;selectedCells=[];renderTimetable();
     if(teacherChanged || !target.facultyId || !target.subjectId){
       openAssignmentForm({batchIds:target.batchIds,day,time,facultyId:preferredFaculty},target.id);
       notify('Batches merged. Confirm one faculty member for the shared class.');
@@ -686,7 +693,7 @@ function openEntityForm(type,id=null){
   }
   openModal(`<h3>${item?'Edit':'Add'} ${title.toLowerCase()}</h3><p class="desc">Keep names short and easy to recognise.</p><form id="entityForm"><div class="form-grid"><div class="field full"><label for="entityName">${title} name</label><input id="entityName" name="name" required maxlength="60" value="${esc(item?.name||'')}" placeholder="${type==='faculty'?'e.g. Ankit Dubey':type==='batches'?'e.g. DDA 01':'e.g. Python'}"></div>${extra}</div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancel</button><button type="submit" class="btn primary">${item?'Save changes':'Add '+title.toLowerCase()}</button></div></form>`);
   $('cancelModal').onclick=closeModal;
-  $('entityForm').onsubmit=event=>{
+  $('entityForm').onsubmit=async event=>{
     event.preventDefault();
     const form=new FormData(event.target),name=String(form.get('name')||'').trim();
     if(!name){notify('Enter a name.');return;}
@@ -710,10 +717,11 @@ function openEntityForm(type,id=null){
       state.availability[entity.id]=nextAvailability;
       impacted.forEach(s=>{s.facultyId=null;});
     }else if(!item){state[type].push(entity);}
-    save();closeModal();renderManage();renderTimetable();notify(`${title} ${item?'updated':'added'}.`);
+    if(!await save())return;
+    closeModal();renderManage();renderTimetable();notify(`${title} ${item?'updated':'added'}.`);
   };
 }
-function deleteEntity(type,id){
+async function deleteEntity(type,id){
   if(!canEdit())return;
   const item=state[type].find(x=>x.id===id);if(!item)return;
   if(type==='faculty'){
@@ -734,7 +742,8 @@ function deleteEntity(type,id){
     state.faculty.forEach(f=>{f.subjectIds=(f.subjectIds||[]).filter(subjectId=>subjectId!==id);});
   }
   state[type]=state[type].filter(x=>x.id!==id);
-  save();renderManage();renderTimetable();notify(`${item.name} removed.`);
+  if(!await save())return;
+  renderManage();renderTimetable();notify(`${item.name} removed.`);
 }
 
 function downloadBackup(suffix=''){
