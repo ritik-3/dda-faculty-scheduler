@@ -845,6 +845,7 @@ onValue(sharedScheduleRef, snapshot => {
     const previous = JSON.stringify(state);
     state = result.state;
     lastCloudSnapshot = JSON.parse(JSON.stringify(result.state));
+    lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(result.state));
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) {}
     setStorageWarning('');
     renderCloudStatus();
