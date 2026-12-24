@@ -22,6 +22,7 @@ function firebaseComparableValue(value, isRoot = false) {
   if (Array.isArray(value)) return value.map(item => item === undefined ? null : firebaseComparableValue(item));
   if (value && typeof value === "object") {
     const entries = Object.entries(value)
+      .sort(([left], [right]) => left.localeCompare(right))
       .filter(([, child]) => child !== null && child !== undefined)
       .map(([key, child]) => [key, firebaseComparableValue(child)]);
     if (!isRoot && entries.length === 0) return undefined;
