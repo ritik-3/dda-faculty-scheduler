@@ -284,9 +284,16 @@ function save() {
         notify('Another administrator updated the schedule. Your stale change was not saved; the latest schedule has been loaded.');
         return false;
       }
-      lastCloudSnapshot = JSON.parse(JSON.stringify(snapshot));
+      // Keep the exact value Firebase confirms it persisted as the next
+      // compare-and-set baseline. RTDB may omit null-valued fields and empty
+      // child objects, so the local candidate is not always byte-for-byte equal.
+      const committedSnapshot = result.snapshot;
+      lastCloudSnapshot = committedSnapshot == null ? null : JSON.parse(JSON.stringify(committedSnapshot));
       if (queuedSaveSnapshot === snapshot) queuedSaveSnapshot = null;
-      lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(snapshot));
+      const committedNormalized = committedSnapshot == null ? null : validateAndNormalize(committedSnapshot);
+      lastConfirmedLocalSnapshot = committedNormalized?.ok
+        ? JSON.parse(JSON.stringify(committedNormalized.state))
+        : JSON.parse(JSON.stringify(snapshot));
       const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
       cloudState.database.hasData = true;
       cloudState.write = { status: 'saved', error: null };
