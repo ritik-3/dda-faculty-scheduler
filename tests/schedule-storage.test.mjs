@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { commitSharedSnapshot } from "../js/services/schedule-storage.js";
+
+function fakeTransaction(currentValue, committed = true) {
+  return async (_ref, update, options) => {
+    assert.deepEqual(options, { applyLocally: false });
+    const next = update(currentValue);
+    return {
+      committed: committed && next !== undefined,
+      snapshot: { val: () => committed && next !== undefined ? next : currentValue }
+    };
+  };
+}
+
+test("compare-and-set commits when the shared snapshot matches", async () => {
+  const current = { version: 2, sessions: [{ id: "a" }] };
+  const next = { version: 2, sessions: [{ id: "a" }, { id: "b" }] };
+  const result = await commitSharedSnapshot("schedule-ref", current, next, fakeTransaction(current));
+  assert.equal(result.committed, true);
+  assert.deepEqual(result.snapshot, next);
+});
+
+test("compare-and-set rejects a stale administrator snapshot", async () => {
+  const expected = { version: 2, sessions: [{ id: "a" }] };
+  const latest = { version: 2, sessions: [{ id: "a" }, { id: "remote" }] };
+  const attempted = { version: 2, sessions: [{ id: "a" }, { id: "local" }] };
+  const result = await commitSharedSnapshot("schedule-ref", expected, attempted, fakeTransaction(latest));
+  assert.equal(result.committed, false);
+  assert.deepEqual(result.snapshot, latest);
+});
+
+test("compare-and-set treats object key order as equivalent", async () => {
+  const expected = { version: 2, sessions: [], availability: {} };
+  const current = { availability: {}, sessions: [], version: 2 };
+  const next = { version: 2, sessions: [{ id: "new" }], availability: {} };
+  const result = await commitSharedSnapshot("schedule-ref", expected, next, fakeTransaction(current));
+  assert.equal(result.committed, true);
+  assert.deepEqual(result.snapshot, next);
+});
