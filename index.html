@@ -173,7 +173,7 @@ async function initializeCloudFromLocal() {
   } catch (error) {
     cloudState.write = { status: 'failed', error };
     renderCloudStatus();
-    setStorageWarning('The database is reachable, but Firebase rules do not allow this account to publish. Check the Realtime Database Rules and the admin account UID.');
+    setStorageWarning('Could not publish the local schedule to the shared database. Check the connection, admin account and Realtime Database Rules.');
   } finally {
     cloudInitializationPending = false;
     updateAccessUI();
