@@ -444,14 +444,18 @@ let copyInProgress = false;
 async function executeScheduleCopy(preview) {
   if(copyInProgress) return;
   if(!canEdit()){notify('Administrator access is required.');return;}
-  const expectedState=JSON.parse(JSON.stringify(state));
-  if(JSON.stringify(state)!==preview.stateSnapshot){notify('The schedule changed while the preview was open. Please review the copy again.');openCopyScheduleModal();return;}
+  if(JSON.stringify(state)!==preview.stateSnapshot){
+    notify('The schedule changed while the preview was open. Please review the copy again.');
+    openCopyScheduleModal();
+    return;
+  }
+
   const additions=[];
   for(const day of preview.days){
     const planned=[];
     for(const row of day.rows){
       if(row.result.status!=='ready') continue;
-      const source=state.sessions.find(s=>s.id===row.sourceId);
+      const source=state.sessions.find(session=>session.id===row.sourceId);
       if(!source) continue;
       const candidate={...source,id:uid('session'),day:day.day,batchIds:[...source.batchIds]};
       const check=copyConflictReasons(candidate,day.day,planned);
@@ -459,29 +463,22 @@ async function executeScheduleCopy(preview) {
     }
   }
   if(!additions.length){closeModal();notify('No new sessions to copy.');return;}
+
   copyInProgress=true;
-  const nextState={...expectedState,sessions:[...expectedState.sessions,...additions]};
-  cloudState.write = { status: 'saving', error: null };
-  renderCloudStatus();
   try {
-    const result=await commitSharedSnapshot(sharedScheduleRef,expectedState,nextState);
-    if(!result.committed){cloudState.write={status:'idle',error:null};renderCloudStatus();notify('Another administrator changed the schedule. Nothing was copied; review the latest schedule.');closeModal();return;}
-    state=validateAndNormalize(result.snapshot).state;
-    const localResult=writeLocalSnapshot(STORAGE_KEY,state);
-    if(!localResult.ok)setStorageWarning('Cloud copy succeeded, but the browser backup could not be updated. Export a backup.');
-    else setStorageWarning('');
-    cloudState.database.hasData=true;
-    cloudState.write={status:'saved',error:null};
-    renderCloudStatus();
-    closeModal();renderTimetable();renderManage();
-    const perDay=preview.days.map(d=>`${d.day}: ${additions.filter(s=>s.day===d.day).length}`).join(' · ');
+    // Use the same serialized compare-and-set save path as every other mutation.
+    // This keeps cloud/local confirmed snapshots in sync and applies rollback on failure.
+    state={...state,sessions:[...state.sessions,...additions]};
+    if(!await save()) return;
+
+    closeModal();
+    renderTimetable();
+    renderManage();
+    const perDay=preview.days.map(day=>`${day.day}: ${additions.filter(session=>session.day===day.day).length}`).join(' · ');
     notify(`Copied ${additions.length} sessions. ${perDay}`);
-  } catch(error) {
-    cloudState.write={status:'failed',error};
-    renderCloudStatus();
-    setStorageWarning('The copy was not confirmed by Firebase. No success was reported. Check connectivity and reload the shared schedule.');
-    notify('Could not save the copied sessions. No success was reported.');
-  } finally { copyInProgress=false; }
+  } finally {
+    copyInProgress=false;
+  }
 }
 function renderTimetable() {
   renderDays();renderSummary();renderFacultyTiles();
