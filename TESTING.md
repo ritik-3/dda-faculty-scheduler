@@ -72,12 +72,14 @@ Implemented on `feature/modular-architecture-refactor`:
 
 Still required before production/merge:
 
-- [ ] Run `npm test` and `npm run check` locally or confirm the GitHub Actions run.
+- [x] Confirm GitHub Actions `npm test` and `npm run check` for the latest source commits.
 - [ ] Browser smoke test on desktop and mobile.
 - [ ] Verify Firebase admin and view-only rules with a test account.
 - [ ] Exercise copy success, duplicate skip, conflict skip, stale preview and Firebase permission failure against a controlled test database.
 - [ ] Run the existing full Chromium interaction regression suite against this branch.
-- [ ] Review remaining legacy full-state save flows; they still use the existing non-transactional `set()` path and are not protected from concurrent admin writes.
+- [x] Route class assignment, removal, merge/split, entity changes, backup import, demo load, reset and copy operations through the serialized compare-and-set save path.
+- [x] Capture the compare-and-set baseline when each local save is enqueued so a remote listener update cannot silently rebase a stale local edit.
+- [x] Reject malformed backup availability containers, invalid subject/batch references, faculty collisions, unavailable assignments and daily class-limit violations.
 
 No production Firebase data was modified by these source changes.
 
@@ -100,3 +102,15 @@ Verification status for this change:
 - [ ] Production deployment (not authorized and not performed).
 
 The cloud-status resolver's focused test file was run in an isolated Node test harness during implementation. Browser integration against a controlled Firebase project was not available in this environment and must not be considered passed.
+
+
+## Additional reliability regression coverage
+
+- [x] Save queue baseline is captured at enqueue time; consecutive local saves can build on the previous queued snapshot.
+- [x] Backup validation rejects malformed availability and non-string references instead of silently dropping those values.
+- [x] Backup validation rejects faculty double-booking, unavailable assignments and more than two classes per batch/day.
+- [x] Copy planner tests cover destination occupancy, weekday-specific availability, daily limits, faculty collisions, subject eligibility, duplicate detection and preservation of unrelated valid candidates.
+
+Latest verified automated run at the time of this documentation update: GitHub Actions run #53 passed both npm test and npm run check. Subsequent copy-planner regression tests and documentation updates must be checked against their own latest run before treating this section as fully current.
+
+Remaining external verification is still required: the workflow does not exercise a real Firebase project, Firebase security rules, or a real browser session. No production Firebase data or GitHub Pages deployment has been changed by this work.
