@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "scheduler": {
+      "state": {
+        ".read": true,
+        ".write": "auth != null && (auth.uid === '2KaAYTOSPCX5mPgskAR9JAkw10M2' || auth.uid === 'xs7Ltl1Dc1UJuZmMmCICgJ0l4Zz1')"
+      }
+    }
+  }
+}
