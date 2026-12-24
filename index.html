@@ -152,7 +152,7 @@ async function initializeCloudFromLocal() {
         const normalized = validateAndNormalize(latest);
         if (normalized.ok) {
           state = normalized.state;
-          lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
+          lastCloudSnapshot = JSON.parse(JSON.stringify(latest));
           lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
           const localResult = writeLocalSnapshot(STORAGE_KEY, state);
           cloudState.database.hasData = true;
@@ -256,7 +256,7 @@ function save() {
         if (latest) {
           const normalized = validateAndNormalize(latest);
           if (normalized.ok) {
-            lastCloudSnapshot = JSON.parse(JSON.stringify(normalized.state));
+            lastCloudSnapshot = JSON.parse(JSON.stringify(latest));
             lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
             state = normalized.state;
             cloudState.database.hasData = true;
@@ -869,8 +869,11 @@ onValue(sharedScheduleRef, snapshot => {
       return;
     }
     const previous = JSON.stringify(state);
+    const rawCloudSnapshot = snapshot.val();
     state = result.state;
-    lastCloudSnapshot = JSON.parse(JSON.stringify(result.state));
+    // Keep the exact raw Firebase value as the compare-and-set baseline.
+    // Validation may normalize legacy v1 records or ignore harmless extra fields.
+    lastCloudSnapshot = JSON.parse(JSON.stringify(rawCloudSnapshot));
     lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(result.state));
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) {}
     setStorageWarning('');
