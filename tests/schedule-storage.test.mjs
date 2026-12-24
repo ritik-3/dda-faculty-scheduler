@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { commitSharedSnapshot, getRecoverySnapshot } from "../js/services/schedule-storage.js";
+import { commitSharedSnapshot, getRecoverySnapshot, getQueuedSaveBase } from "../js/services/schedule-storage.js";
 
 function fakeTransaction(currentValue, committed = true) {
   return async (_ref, update, options) => {
@@ -68,4 +68,21 @@ test("failed-save recovery falls back to the last confirmed local snapshot befor
   const recovered = getRecoverySnapshot(null, local);
   assert.deepEqual(recovered, local);
   assert.notEqual(recovered, local);
+});
+
+
+test("queued saves retain the cloud baseline captured when the edit was enqueued", () => {
+  const confirmedAtEnqueue = { version: 2, sessions: [{ id: "confirmed" }] };
+  const remoteUpdateAfterEnqueue = { version: 2, sessions: [{ id: "remote-update" }] };
+  const expected = getQueuedSaveBase(null, confirmedAtEnqueue);
+  const queuedNext = { version: 2, sessions: [{ id: "local-edit" }] };
+  assert.equal(getQueuedSaveBase(queuedNext, remoteUpdateAfterEnqueue), queuedNext);
+  assert.equal(expected, confirmedAtEnqueue);
+  assert.notEqual(expected, remoteUpdateAfterEnqueue);
+});
+
+test("a later queued local save is based on the preceding queued snapshot", () => {
+  const firstQueued = { version: 2, sessions: [{ id: "first-local-edit" }] };
+  const newerCloud = { version: 2, sessions: [{ id: "unrelated-remote-edit" }] };
+  assert.equal(getQueuedSaveBase(firstQueued, newerCloud), firstQueued);
 });
