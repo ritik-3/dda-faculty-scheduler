@@ -24,7 +24,7 @@ function stableSerialize(value) {
 export async function commitSharedSnapshot(sharedRef, expectedState, nextState, transaction = runTransaction) {
   const expected = stableSerialize(expectedState);
   const result = await transaction(sharedRef, current => {
-    if (current == null || stableSerialize(current) !== expected) return;
+    if (stableSerialize(current) !== expected) return;
     return nextState;
   }, { applyLocally: false });
   return { committed: result.committed, snapshot: result.snapshot.val() };
