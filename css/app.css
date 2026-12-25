@@ -395,3 +395,14 @@ body{
   opacity:.82;
 }
 .timetable.compact .slot .shared-participants{font-size:8px}
+
+.shared-session-notice{
+  margin:10px 0;
+  padding:9px 11px;
+  border:1px solid #ead9a6;
+  border-radius:8px;
+  background:#fff9e9;
+  color:#765b16;
+  font-size:11px;
+  line-height:1.45;
+}
