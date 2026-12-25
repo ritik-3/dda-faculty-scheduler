@@ -418,6 +418,20 @@ body.access-pending #mergeModeBtn[hidden] { display: inline-block !important; vi
 .slot.empty:hover .slot-add-affordance, .slot.empty:focus-visible .slot-add-affordance, .slot.empty.drag-over .slot-add-affordance { opacity: 1; transform: scale(1); }
 .slot.assigned { align-items: flex-start; background: var(--slot-bg, #49307c); color: var(--slot-ink, #fff); }
 .slot.assigned:hover { filter: brightness(1.13) saturate(1.06); }
+.subject-watermark {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  z-index: 0;
+  color: currentColor;
+  opacity: .12;
+  pointer-events: none;
+  user-select: none;
+}
+.subject-watermark svg, .subject-watermark img { display: block; width: 32px; height: 32px; object-fit: contain; }
+.subject-watermark svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.subject-watermark-python img { width: 34px; height: 34px; }
+.slot .teacher, .slot .subject, .slot .merged, .slot .shared-participants, .slot-missing { position: relative; z-index: 1; }
 .slot .teacher { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 780; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .slot .subject { max-width: 100%; overflow: hidden; font-size: 11px; line-height: 1.25; opacity: .88; text-overflow: ellipsis; white-space: nowrap; }
 .slot .merged { max-width: 100%; color: inherit; font-size: 9px; font-weight: 750; line-height: 1.2; opacity: .82; }
