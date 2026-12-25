@@ -10,7 +10,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="logo">DDA</div><div><h1>Faculty Scheduler</h1><p>Simple weekly class planning</p></div></div>
+    <div class="brand"><div class="logo">DDA</div><div><h1>Faculty Scheduler</h1></div></div>
     <div class="top-actions">
       <span class="cloud-status" id="cloudStatus" data-state="pending">Connecting to shared timetable…</span>
       <button class="btn" id="adminAuthBtn" type="button">Admin sign in</button>
@@ -28,25 +28,22 @@
   <main id="view-timetable">
     <section class="panel">
       <div class="toolbar">
-        <div><h2>Weekly timetable</h2><div class="sub">Repeats every week · Monday to Saturday · 11 AM–10 PM</div></div>
+        <div><h2>Timetable</h2></div>
         <div class="day-controls"><div class="day-pills" id="dayPills"></div><button class="btn small admin-only" id="copyDaysBtn" hidden type="button">Copy to other days</button></div>
       </div>
       <div class="summary" id="summary"></div>
       <div class="scheduler-layout">
         <aside class="faculty-rail">
           <div class="rail-title"><strong>Faculty</strong></div>
-          <p class="hint">Drag a teacher onto a batch time slot.</p>
           <div class="faculty-list" id="facultyTiles"></div>
           <div class="faculty-legend" id="facultyLegend" aria-label="Faculty colour legend"></div>
         </aside>
         <div class="grid-wrap">
           <div class="grid-note"><span id="syncNote">Shared timetable · updates automatically across devices</span><div class="grid-tools"><div class="mode-toggle" role="group" aria-label="Timetable density"><button type="button" id="normalModeBtn" class="active" aria-pressed="true">Normal</button><button type="button" id="compactModeBtn" aria-pressed="false">Compact</button></div><button class="btn small admin-only" id="mergeModeBtn" hidden>Merge batches</button></div></div>
           <div id="tableHost"></div>
-          <div class="legend"><span><i class="dot" style="background:#efedff"></i> Assigned class</span><span><i class="dot" style="background:#f8f9fc;border:1px solid #ddd"></i> Empty slot</span><span><i class="dot" style="background:#fff0c8"></i> Shared class</span></div>
         </div>
       </div>
     </section>
-    <p class="footer-note">Shared timetable · admin changes sync automatically to connected devices. This timetable repeats weekly; it is not date-specific.</p>
   </main>
 
   <main id="view-manage" hidden>
@@ -69,7 +66,6 @@
         <div class="setting-card admin-only" hidden><h3>Demo & testing</h3><p>Load sample faculty, batches and sessions for testing. This replaces the shared timetable for every connected device. Export a backup first.</p><button class="btn danger" id="settingsDemo">Replace schedule with demo data</button></div>
         <div class="setting-card admin-only" hidden><h3>Reset application</h3><p>Remove all saved data from this browser. This cannot be undone.</p><button class="btn danger" id="resetBtn">Reset all data</button></div>
       </div>
-      <p class="footer-note">Tip: Export backups regularly. The timetable is shared through Firebase; only the signed-in admin can make changes.</p>
     </section>
   </main>
 </div>
