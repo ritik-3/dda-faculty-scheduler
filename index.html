@@ -512,7 +512,7 @@ function renderTimetable() {
   const host=$('tableHost');
   host.innerHTML=renderTimetableMarkup({
     state, day:DAYS[selectedDay], times:TIMES, selectedCells, compactMode, mergeMode,
-    canEdit, getDayCounts, sessionFor, faculty, subject, facultyPalette, escape:esc
+    canEdit, sessionFor, faculty, subject, facultyPalette, escape:esc
   });
   if(!state.batches.length){updateMergeButton();return;}
   host.querySelectorAll('.slot').forEach(slot=>{
