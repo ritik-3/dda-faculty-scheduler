@@ -14,7 +14,6 @@ function setup(overrides = {}) {
   return {
     state, day:DAYS[0], times:TIMES, selectedCells:[], compactMode:false, mergeMode:false,
     canEdit:()=>true,
-    getDayCounts:()=>new Map(state.batches.map(batch=>[batch.id,0])),
     sessionFor:(batchId,day,time)=>state.sessions.find(session=>session.day===day&&session.time===time&&session.batchIds.includes(batchId)),
     faculty, subject, facultyPalette:()=>["#eee","#111","#777"]
   };
@@ -56,4 +55,16 @@ test("renders view-only and selected empty-slot states", () => {
   assert.match(html, /Empty time slot/);
   assert.match(html, /slot empty drag-over/);
   assert.doesNotMatch(html, /data-remove=/);
+});
+
+test("counts each scheduled session for every participating batch", () => {
+  const args=setup({sessions:[
+    {id:"s1",day:DAYS[0],time:0,facultyId:"f1",subjectId:"sub1",batchIds:["b1"]},
+    {id:"shared",day:DAYS[0],time:2,facultyId:"f1",subjectId:"sub1",batchIds:["b2","b3"]},
+    {id:"other-day",day:DAYS[1],time:1,facultyId:"f1",subjectId:"sub1",batchIds:["b1"]}
+  ]});
+  const html=renderTimetableMarkup(args);
+  assert.match(html, /Batch &lt;One&gt;<span class="batch-meta">1\/2 classes<\/span>/);
+  assert.match(html, /Batch Two<span class="batch-meta">1\/2 classes<\/span>/);
+  assert.match(html, /Batch Three<span class="batch-meta">1\/2 classes<\/span>/);
 });
