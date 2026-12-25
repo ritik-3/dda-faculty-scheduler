@@ -177,7 +177,6 @@ body{
   border:1px solid #e9e8f1;
   border-radius:var(--radius);
   box-shadow:var(--shadow);
-  overflow:hidden;
 }
 .toolbar{
   gap:14px;
