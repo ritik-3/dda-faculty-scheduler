@@ -5,7 +5,7 @@ export const TIMES = Array.from({length: 11}, (_, i) => ({ start: 11 + i, end: 1
 export const STORAGE_KEY = 'ddaSchedulerData';
 export const CURRENT_VERSION = 2;
 export const COLORS = [
-  ['#efedff','#5749b3','#8b7cf6'], ['#fff2cf','#765600','#e5b53d'],
-  ['#e1f4eb','#176b4d','#48a77e'], ['#e2edff','#315b99','#6d9de3'],
-  ['#ffe8e7','#9b4545','#df8580'], ['#f4e7f5','#814a87','#b77cbd']
+  ['#292344','#c6baff','#9b83ff'], ['#3b301b','#ffdb83','#f2b83f'],
+  ['#18372d','#83e8bb','#43d69a'], ['#1d304c','#9bc4ff','#65a5ff'],
+  ['#3d252d','#ffadb1','#ff7f91'], ['#38263e','#e8b2f0','#d18be0']
 ];
