@@ -575,7 +575,7 @@ function openAssignmentForm(data,sessionId=null) {
     const options=eligibleSubjects(faculty(fid));
     return `<option value="">Choose subject</option>`+options.map(id=>`<option value="${esc(id)}" ${id===selected?'selected':''}>${esc(subject(id).name)}</option>`).join('');
   };
-  openModal(`<h3>${existing?'Edit class':'Assign faculty'}</h3><p class="desc">${esc(batchNames)} · ${esc(data.day)} · ${formatSlot(data.time)}</p>
+  openModal(`<h3>${existing?'Edit class':'Assign faculty'}</h3><p class="desc">${esc(batchNames)} · ${esc(data.day)} · ${formatSlot(data.time)}</p>${existing && existing.batchIds.length>1?'<p class="shared-session-notice">This is one shared class. Changes or removal apply to every participating batch.</p>':''}
     <form id="assignmentForm"><div class="form-grid">
       <div class="field full"><label for="assignFaculty">Faculty</label><select id="assignFaculty" name="facultyId">${facultyOptions}</select></div>
       <div class="field full"><label for="assignSubject">Subject</label><select id="assignSubject" name="subjectId">${subjectOptionsFor(chosenFacultyId,chosenSubjectId)}</select></div>
