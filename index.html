@@ -18,7 +18,7 @@
     </nav>
     <div class="top-actions">
       <span class="cloud-status" id="cloudStatus" data-state="pending">Connecting to shared timetable…</span>
-      <button class="avatar-btn" id="adminAuthBtn" type="button" aria-label="Admin sign in" title="Sign in with the DDA admin account"><span aria-hidden="true">A</span></button>
+      <button class="account-btn" id="adminAuthBtn" type="button" aria-label="Sign in with the DDA admin account" title="Sign in with the DDA admin account"><span class="account-avatar" aria-hidden="true">A</span><span class="account-action-text">Log in</span></button>
     </div>
   </header>
 
@@ -35,17 +35,25 @@
         <div class="faculty-list" id="facultyTiles"></div>
       </aside>
       <section class="timetable-main" aria-label="Weekly timetable">
+        <h2 class="sr-only">Weekly Timetable</h2>
         <div class="toolbar">
-          <h2>Weekly Timetable</h2>
           <div class="day-controls">
             <div class="day-pills" id="dayPills" aria-label="Select weekday"></div>
             <span class="toolbar-divider" aria-hidden="true"></span>
             <button class="btn copy-days-btn admin-only" id="copyDaysBtn" hidden type="button"><span aria-hidden="true">▢</span> Copy to days</button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <div class="grid-tools">
+              <div class="mode-toggle" role="group" aria-label="Timetable density">
+                <button type="button" id="normalModeBtn" class="active" aria-pressed="true">Normal</button>
+                <button type="button" id="compactModeBtn" aria-pressed="false">Compact</button>
+              </div>
+              <button class="btn small admin-only" id="mergeModeBtn" hidden type="button">Merge batches</button>
+            </div>
           </div>
         </div>
+        <span class="sr-only" id="syncNote">Shared timetable · updates automatically across devices</span>
         <div class="summary" id="summary"></div>
         <div class="grid-wrap">
-          <div class="grid-note"><span class="sr-only" id="syncNote">Shared timetable · updates automatically across devices</span><div class="grid-tools"><div class="mode-toggle" role="group" aria-label="Timetable density"><button type="button" id="normalModeBtn" class="active" aria-pressed="true">Normal</button><button type="button" id="compactModeBtn" aria-pressed="false">Compact</button></div><button class="btn small admin-only" id="mergeModeBtn" hidden type="button">Merge batches</button></div></div>
           <div id="tableHost"></div>
         </div>
       </section>
@@ -125,13 +133,14 @@ function renderCloudStatus() {
 function updateAccessUI() {
   const editable = canEdit();
   document.querySelectorAll('.admin-only').forEach(node => { node.hidden = !editable; });
-  $('adminAuthBtn').querySelector('span').textContent = getAccountInitial(currentAuthUser);
+  $('adminAuthBtn').querySelector('.account-avatar').textContent = getAccountInitial(currentAuthUser);
   const authAction = !currentAuthUser
     ? 'Sign in with the DDA admin account'
     : isAdmin
       ? 'Sign out of admin account'
       : 'Sign out of this unauthorized account';
   $('adminAuthBtn').setAttribute('aria-label', authAction);
+  $('adminAuthBtn').querySelector('.account-action-text').textContent = currentAuthUser ? 'Log out' : 'Log in';
   $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || authAction) : authAction;
   $('facultyHint').textContent = editable
     ? 'Drag a faculty onto a slot'

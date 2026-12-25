@@ -123,7 +123,20 @@ button { color: inherit; cursor: pointer; }
 .cloud-status[data-state="pending"]::before { background: var(--yellow); }
 .cloud-status[data-state="error"] { color: #ffc0c4; }
 .cloud-status[data-state="pending"] { color: #e5cc91; }
-.avatar-btn {
+.account-btn {
+  min-height: 40px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #d3d6e0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.account-avatar {
   width: 40px;
   height: 40px;
   display: grid;
@@ -137,7 +150,8 @@ button { color: inherit; cursor: pointer; }
   font-weight: 700;
   transition: border-color .15s ease, background-color .15s ease;
 }
-.avatar-btn:hover { border-color: #747d94; background: #454d62; }
+.account-btn:hover { color: #fff; }
+.account-btn:hover .account-avatar { border-color: #747d94; background: #454d62; }
 
 #storageWarning {
   margin: 14px clamp(16px, 1.2vw, 20px) 0;
@@ -212,11 +226,10 @@ button { color: inherit; cursor: pointer; }
   min-height: 34px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 14px;
 }
-.toolbar h2 { margin: 0; font-size: 20px; font-weight: 780; letter-spacing: -.55px; }
-.day-controls { display: flex; align-items: center; justify-content: flex-end; gap: 15px; min-width: 0; }
+.day-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .day-pills { display: flex; align-items: center; gap: 2px; }
 .day-pills button {
   min-width: 43px;
@@ -282,7 +295,6 @@ button { color: inherit; cursor: pointer; }
 .stat-label { min-width: 0; color: #d0d4df; font-size: 13px; white-space: nowrap; }
 
 .grid-wrap { min-width: 0; max-height: calc(100vh - 250px); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.grid-note { min-height: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 0 5px; }
 .grid-tools { display: flex; align-items: center; gap: 7px; }
 .mode-toggle { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid #292e3b; border-radius: 9px; background: #151821; }
 .mode-toggle button {
@@ -562,6 +574,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .scheduler-layout { grid-template-columns: 205px minmax(0, 1fr); gap: 13px; }
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { min-height: 50px; }
+  .day-controls { justify-content: flex-start; }
 }
 @media (max-width: 700px) {
   .topbar { min-height: 0; padding: 12px 14px 8px; }
@@ -570,7 +583,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .brand h1 { font-size: 16px; }
   .top-actions { gap: 10px; }
   .cloud-status { max-width: 190px; overflow: hidden; font-size: 10px; text-overflow: ellipsis; }
-  .avatar-btn { width: 36px; height: 36px; }
+  .account-btn, .account-avatar { min-height: 36px; }
+  .account-avatar { width: 36px; height: 36px; }
   .nav { gap: 2px; }
   .nav button { min-height: 39px; padding: 0 9px; font-size: 12px; }
   .scheduler-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 12px; }
@@ -581,13 +595,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .faculty-tile::before { left: 4px; width: 4px; }
   .faculty-name { font-size: 11px; }
   .faculty-subjects { font-size: 10px; }
-  .toolbar { align-items: flex-start; flex-direction: column; gap: 11px; }
-  .toolbar h2 { font-size: 19px; }
-  .day-controls { width: 100%; justify-content: space-between; gap: 6px; }
-  .day-pills { flex: 1; justify-content: space-between; }
+  .toolbar { align-items: stretch; flex-direction: column; gap: 0; }
+  .day-controls { width: 100%; justify-content: flex-start; gap: 6px; }
+  .day-pills { width: 100%; justify-content: space-between; }
   .day-pills button { min-width: 35px; min-height: 34px; padding: 0 7px; }
-  .toolbar-divider { margin: 0 2px; }
+  .toolbar-divider { display: none; }
   .copy-days-btn { min-height: 34px; padding: 0 9px; font-size: 11px; white-space: nowrap; }
+  .grid-tools { flex-wrap: wrap; }
   .summary { gap: 6px; margin: 8px 0 10px; }
   .stat { min-height: 46px; gap: 7px; padding: 7px 8px; }
   .stat-icon { width: 19px; height: 19px; }
