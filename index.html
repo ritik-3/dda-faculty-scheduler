@@ -90,6 +90,7 @@ import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
 import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
 import { buildDaySummary, buildFacultyDaySummary } from "./js/ui/timetable-context.js";
+import { buildDayMetrics } from "./js/domain/schedule-metrics.js";
 
 (() => {
 'use strict';
@@ -406,12 +407,14 @@ function renderDays() {
   $('dayPills').querySelectorAll('button').forEach(button=>button.onclick=()=>{selectedDay=Number(button.dataset.day);selectedCells=[];renderTimetable();});
 }
 function renderSummary() {
-  const summary = buildDaySummary(state, DAYS[selectedDay]);
+  const metrics = buildDayMetrics(state, DAYS[selectedDay]);
   $('summary').setAttribute('aria-label', `${DAYS[selectedDay]} schedule summary`);
   $('summary').innerHTML = `
-    <div class="stat"><strong>${summary.plannedSessions}</strong><span>Planned sessions</span></div>
-    <div class="stat"><strong>${summary.incompleteSessions}</strong><span>Sessions needing details</span></div>
-    <div class="stat"><strong>${summary.remainingBatchSlots}</strong><span>Unscheduled batch slots</span></div>`;
+    <div class="stat"><strong>${metrics.plannedSessions}</strong><span>Planned sessions</span><small>Session records, including shared classes</small></div>
+    <div class="stat"><strong>${metrics.completePlacements}<small class="stat-denominator">/${metrics.requiredPlacements}</small></strong><span>Complete batch placements</span><small>Faculty and subject assigned</small></div>
+    <div class="stat ${metrics.incompletePlacements?'stat-warning':''}"><strong>${metrics.incompletePlacements}</strong><span>Incomplete placements</span><small>Occupied slots needing details</small></div>
+    <div class="stat"><strong>${metrics.emptyRequiredPlacements}</strong><span>Empty required placements</span><small>Remaining to reach two per batch</small></div>
+    <p class="summary-note">Scheduling conflicts are blocked by the existing assignment validation. Incomplete occupied slots are not counted as empty.</p>`;
 }
 function renderFacultyTiles() {
   const host = $('facultyTiles'), legend = $('facultyLegend');
