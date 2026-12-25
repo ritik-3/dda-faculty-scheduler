@@ -4,116 +4,60 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DDA Faculty Scheduler</title>
-<style>
-:root{
-  --bg:#f6f7fb;--surface:#fff;--ink:#202333;--muted:#74798b;--line:#e8eaf1;
-  --violet:#6c5ce7;--violet-soft:#efedff;--yellow:#ffc62e;--green:#17845d;
-  --red:#c94d4d;--shadow:0 8px 28px rgba(30,35,65,.06);--radius:14px;
-}
-*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,input,select{font:inherit} button{cursor:pointer}
-.app{max-width:1600px;margin:auto;padding:24px}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:var(--violet);color:white;display:grid;place-items:center;font-weight:800;letter-spacing:-1px}
-.brand h1{font-size:19px;margin:0;letter-spacing:-.4px}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
-.top-actions{display:flex;gap:8px;flex-wrap:wrap}.cloud-status{align-self:center;color:var(--muted);font-size:11px;white-space:nowrap}.cloud-status[data-state="success"]{color:var(--green)}.cloud-status[data-state="error"]{color:var(--red)}.cloud-status[data-state="pending"]{color:#98721c}
-.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;border-radius:10px;font-weight:600;font-size:13px}
-.btn:hover{border-color:#c9c4fa;background:#faf9ff}.btn.primary{background:var(--violet);color:#fff;border-color:var(--violet)}.btn.primary:hover{background:#5b4bd0}
-.btn.danger{color:var(--red)}.btn.small{padding:6px 9px;font-size:12px}.btn:disabled{opacity:.45;cursor:not-allowed}
-.nav{display:flex;gap:5px;background:#eceef5;padding:5px;border-radius:12px;width:max-content;margin-bottom:18px}
-.nav button{border:0;background:transparent;padding:9px 16px;border-radius:9px;color:#656a7c;font-weight:650}
-.nav button.active{background:#fff;color:var(--violet);box-shadow:0 2px 7px #2221}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.toolbar h2{font-size:16px;margin:0}.toolbar .sub{font-size:12px;color:var(--muted);margin-top:3px}
-.day-pills{display:flex;gap:5px;flex-wrap:wrap}.day-pills button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;color:#6e7282;font-weight:650;font-size:12px}.day-pills button.active{background:var(--violet-soft);border-color:#d9d4ff;color:var(--violet)}
-.summary{display:grid;grid-template-columns:repeat(3,minmax(100px,1fr));gap:10px;padding:14px 17px;border-bottom:1px solid var(--line)}
-.stat{padding:10px 12px;background:#fafaff;border:1px solid #f0eff8;border-radius:10px}.stat strong{display:block;font-size:21px;letter-spacing:-.5px}.stat span{font-size:11px;color:var(--muted)}
-.scheduler-layout{display:grid;grid-template-columns:235px;grid-template-columns:235px minmax(0,1fr);min-height:430px}
-.faculty-rail{padding:15px;border-right:1px solid var(--line);background:#fcfcfe;border-radius:0 0 0 14px}
-.rail-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.rail-title strong{font-size:13px}.hint{font-size:11px;color:var(--muted);margin:0 0 12px}
-.faculty-list{display:flex;flex-direction:column;gap:8px}
-.faculty-tile{border:1px solid var(--line);border-left:4px solid var(--tile,#8b7cf6);background:#fff;border-radius:10px;padding:9px 10px;cursor:grab;user-select:none;transition:.15s}
-.faculty-tile:hover{transform:translateY(-1px);box-shadow:0 5px 14px #25254a12}.faculty-tile:active{cursor:grabbing}
-.faculty-tile.dragging{opacity:.45}.faculty-name{font-weight:700;font-size:12px}.faculty-subjects{font-size:10px;color:var(--muted);margin-top:2px}
-.faculty-status{font-size:10px;margin-top:6px;color:var(--green)}.faculty-status.busy{color:#ad7b18}
-.grid-wrap{overflow:auto;padding:14px;min-width:0}
-.grid-note{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:var(--muted);font-size:11px}
-.timetable{border-collapse:separate;border-spacing:4px;width:100%;min-width:1000px;table-layout:fixed}
-.timetable th{font-size:10px;color:#818698;font-weight:650;padding:7px 3px;text-align:center;white-space:nowrap}
-.timetable th:first-child{width:110px;text-align:left;padding-left:8px;position:sticky;left:0;background:#fff;z-index:2}
-.timetable td{height:78px;vertical-align:top;background:#f8f9fc;border:1px solid #eef0f5;border-radius:9px;padding:5px;position:relative}
-.timetable td.batch-name{background:#fff;border:0;vertical-align:middle;font-weight:700;font-size:12px;position:sticky;left:0;z-index:1}.batch-meta{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:3px;white-space:nowrap}
-.slot{height:100%;min-height:64px;border:1px dashed transparent;border-radius:7px;padding:5px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:.12s;position:relative}
-.slot.empty:hover,.slot.drag-over{border-color:#aaa0ff;background:#f1efff}
-.slot.empty{color:#b0b4c1;align-items:center;font-size:10px}
-.slot.assigned{border:0;align-items:flex-start;text-align:left;background:var(--slot-bg,#efedff);color:var(--slot-ink,#5749b3)}
-.slot.assigned:hover{filter:saturate(1.12);outline:2px solid #ffffff;box-shadow:0 0 0 2px var(--slot-ink)}
-.slot .teacher{font-size:11px;font-weight:750;line-height:1.2}.slot .subject{font-size:10px;opacity:.85;line-height:1.2}.slot .merged{font-size:9px;font-weight:700;opacity:.8}
-.slot .remove{position:absolute;right:4px;top:3px;border:0;background:#fff9;border-radius:5px;width:18px;height:18px;line-height:16px;color:inherit;font-size:13px;display:none}.slot:hover .remove{display:block}
-.pending-dot{display:inline-block;width:6px;height:6px;background:#e0a72e;border-radius:50%;margin-right:4px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:10px}.legend span{display:flex;align-items:center;gap:5px}.dot{width:8px;height:8px;border-radius:3px;background:#ddd}
-.manage-wrap{padding:17px}.manage-tabs{display:flex;gap:7px;margin-bottom:16px;flex-wrap:wrap}.manage-tabs button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 13px;font-weight:650;color:#6d7282}.manage-tabs button.active{background:var(--violet-soft);border-color:#d9d4ff;color:var(--violet)}
-.manage-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.manage-head h3{margin:0;font-size:15px}
-.data-list{display:flex;flex-direction:column;gap:8px}.data-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:10px;padding:11px 12px}.data-row strong{font-size:13px}.data-row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}.row-actions{display:flex;gap:5px}
-.empty-state{text-align:center;padding:38px 15px;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.empty-state strong{display:block;color:var(--ink);margin-bottom:5px}
-.footer-note{color:var(--muted);font-size:11px;margin:14px 2px}
-.modal-backdrop{position:fixed;inset:0;background:#15172b66;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal-backdrop.show{display:flex}
-.modal{width:min(470px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 70px #10102033;padding:20px;max-height:90vh;overflow:auto}
-.modal h3{margin:0 0 5px;font-size:17px}.modal .desc{margin:0 0 17px;color:var(--muted);font-size:12px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:11px;font-weight:700;color:#555b6d}.field input,.field select{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;min-width:0;outline:none}.field input:focus,.field select:focus{border-color:#aaa0ff;box-shadow:0 0 0 3px #6c5ce71a}
-.check-list{display:flex;flex-wrap:wrap;gap:7px}.check{display:flex;align-items:center;gap:5px;background:#f6f6fa;border-radius:7px;padding:6px 8px;font-size:11px}
-.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:#222538;color:#fff;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:40;box-shadow:var(--shadow);max-width:90vw;text-align:center}.notice.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.setting-card{border:1px solid var(--line);border-radius:12px;padding:15px}.setting-card h3{font-size:14px;margin:0 0 5px}.setting-card p{font-size:11px;color:var(--muted);margin:0 0 12px}
-input[type=file]{display:none}
-@media(max-width:850px){.app{padding:14px}.scheduler-layout{grid-template-columns:1fr}.faculty-rail{border-right:0;border-bottom:1px solid var(--line);border-radius:0}.faculty-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.summary{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:520px){.topbar{align-items:flex-start;flex-direction:column}.top-actions{width:100%}.top-actions .btn{flex:1}.summary{gap:6px;padding:10px}.stat{padding:8px}.stat strong{font-size:18px}.stat span{font-size:10px}.form-grid,.settings-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.nav{width:100%}.nav button{flex:1;padding:9px 8px}.faculty-list{grid-template-columns:1fr 1fr}}
 
-.availability-days{display:flex;flex-direction:column;gap:6px}.availability-day{border:1px solid var(--line);border-radius:9px;padding:8px 10px}.availability-day summary{cursor:pointer;font-size:11px;font-weight:700;display:flex;justify-content:space-between;gap:10px}.availability-day summary span{font-weight:500;color:var(--muted)}.availability-day .check-list{padding-top:10px}.slot.drag-over{outline:2px solid #9d93ff;outline-offset:1px}.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b7afff;outline-offset:2px}.slot.selected{outline:2px solid var(--violet);outline-offset:2px}.storage-warning{margin:0 0 14px;padding:10px 13px;border:1px solid #efd49b;background:#fff8e8;color:#795800;border-radius:10px;font-size:12px}
-</style>
+<link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><div class="logo">DDA</div><div><h1>Faculty Scheduler</h1><p>Simple weekly class planning</p></div></div>
+    <div class="brand"><div class="logo">DDA</div><div><h1>Faculty Scheduler</h1></div></div>
+    <nav class="nav" aria-label="Main navigation">
+      <button class="active" data-view="timetable" type="button">Timetable</button>
+      <button data-view="manage" id="manageNav" class="admin-only" hidden type="button">Manage</button>
+      <button data-view="settings" type="button">Settings</button>
+    </nav>
     <div class="top-actions">
       <span class="cloud-status" id="cloudStatus" data-state="pending">Connecting to shared timetable…</span>
-      <button class="btn" id="adminAuthBtn" type="button">Admin sign in</button>
-      <button class="btn admin-only" id="demoBtn" hidden>Load demo data</button>
-      <button class="btn" id="exportBtn">Export backup</button>
-      <button class="btn primary admin-only" id="quickAddBtn" hidden>＋ Add faculty</button>
+      <button class="account-btn" id="adminAuthBtn" type="button" aria-label="Sign in with the DDA admin account" title="Sign in with the DDA admin account"><span class="account-avatar" aria-hidden="true">A</span><span class="account-action-text">Log in</span></button>
     </div>
   </header>
 
-  <nav class="nav">
-    <button class="active" data-view="timetable">Timetable</button>
-    <button data-view="manage" id="manageNav" class="admin-only" hidden>Manage</button>
-    <button data-view="settings">Settings</button>
-  </nav>
   <div id="storageWarning" class="storage-warning" role="alert" hidden></div>
 
   <main id="view-timetable">
-    <section class="panel">
-      <div class="toolbar">
-        <div><h2>Weekly timetable</h2><div class="sub">Repeats every week · Monday to Saturday · 11 AM–10 PM</div></div>
-        <div class="day-pills" id="dayPills"></div>
-      </div>
-      <div class="summary" id="summary"></div>
-      <div class="scheduler-layout">
-        <aside class="faculty-rail">
-          <div class="rail-title"><strong>Faculty</strong><button class="btn small admin-only" id="addFacultyQuick" hidden>＋ Add</button></div>
-          <p class="hint">Drag a teacher onto a batch time slot.</p>
-          <div class="faculty-list" id="facultyTiles"></div>
-        </aside>
-        <div class="grid-wrap">
-          <div class="grid-note"><span id="syncNote">Shared timetable · updates automatically across devices</span><button class="btn small admin-only" id="mergeModeBtn" hidden>Merge batches</button></div>
-          <div id="tableHost"></div>
-          <div class="legend"><span><i class="dot" style="background:#efedff"></i> Assigned class</span><span><i class="dot" style="background:#f8f9fc;border:1px solid #ddd"></i> Empty slot</span><span><i class="dot" style="background:#fff0c8"></i> Shared class</span></div>
+    <div class="scheduler-layout">
+      <aside class="faculty-rail">
+        <div class="rail-title">
+          <strong>Faculty</strong>
+          <button class="add-faculty-btn admin-only" id="addFacultyBtn" type="button" aria-label="Add faculty" title="Add faculty" hidden>+</button>
         </div>
-      </div>
-    </section>
-    <p class="footer-note">Shared timetable · admin changes sync automatically to connected devices. This timetable repeats weekly; it is not date-specific.</p>
+        <p class="faculty-hint" id="facultyHint">View-only access · sign in to assign faculty</p>
+        <div class="faculty-list" id="facultyTiles"></div>
+      </aside>
+      <section class="timetable-main" aria-label="Weekly timetable">
+        <h2 class="sr-only">Weekly Timetable</h2>
+        <div class="toolbar">
+          <div class="day-controls">
+            <div class="day-pills" id="dayPills" aria-label="Select weekday"></div>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button class="btn copy-days-btn admin-only" id="copyDaysBtn" hidden type="button"><span aria-hidden="true">▢</span> Copy to days</button>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <div class="grid-tools">
+              <div class="mode-toggle" role="group" aria-label="Timetable density">
+                <button type="button" id="normalModeBtn" class="active" aria-pressed="true">Normal</button>
+                <button type="button" id="compactModeBtn" aria-pressed="false">Compact</button>
+              </div>
+              <button class="btn small admin-only" id="mergeModeBtn" hidden type="button">Merge batches</button>
+            </div>
+          </div>
+        </div>
+        <span class="sr-only" id="syncNote">Shared timetable · updates automatically across devices</span>
+        <div class="summary" id="summary"></div>
+        <div class="grid-wrap">
+          <div id="tableHost"></div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <main id="view-manage" hidden>
@@ -133,10 +77,9 @@ input[type=file]{display:none}
       <div class="settings-grid">
         <div class="setting-card"><h3>Export backup</h3><p>Download faculty, batches, subjects, availability and timetable as a JSON file.</p><button class="btn primary" id="settingsExport">Download backup</button></div>
         <div class="setting-card admin-only" hidden><h3>Import backup</h3><p>Restore a previous backup. The current data will be replaced after confirmation.</p><button class="btn" id="importBtn">Choose backup file</button><input id="importFile" type="file" accept=".json,application/json"></div>
-        <div class="setting-card admin-only" hidden><h3>Load demo data</h3><p>Try the scheduler with sample faculty, batches and subjects.</p><button class="btn" id="settingsDemo">Load demo data</button></div>
+        <div class="setting-card admin-only" hidden><h3>Demo & testing</h3><p>Load sample faculty, batches and sessions for testing. This replaces the shared timetable for every connected device. Export a backup first.</p><button class="btn danger" id="settingsDemo">Replace schedule with demo data</button></div>
         <div class="setting-card admin-only" hidden><h3>Reset application</h3><p>Remove all saved data from this browser. This cannot be undone.</p><button class="btn danger" id="resetBtn">Reset all data</button></div>
       </div>
-      <p class="footer-note">Tip: Export backups regularly. The timetable is shared through Firebase; only the signed-in admin can make changes.</p>
     </section>
   </main>
 </div>
@@ -145,61 +88,63 @@ input[type=file]{display:none}
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyByBgZbsjHVlV9dGP-gamQELmEXkZMXwgM",
-  authDomain: "dda-faculty-scheduler.firebaseapp.com",
-  databaseURL: "https://dda-faculty-scheduler-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "dda-faculty-scheduler",
-  storageBucket: "dda-faculty-scheduler.firebasestorage.app",
-  messagingSenderId: "478443207906",
-  appId: "1:478443207906:web:1d679d94e8274072a272bb"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const database = getDatabase(firebaseApp);
-const sharedScheduleRef = ref(database, "scheduler/state");
-const firebaseAuth = getAuth(firebaseApp);
-// Only these Firebase Authentication UIDs can edit the shared scheduler.
-const ADMIN_UIDS = new Set([
-  "2KaAYTOSPCX5mPgskAR9JAkw10M2",
-  "xs7Ltl1Dc1UJuZmMmCICgJ0l4Zz1"
-]);
+import { database, sharedScheduleRef, firebaseAuth, onValue, get, runTransaction, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "./js/services/firebase.js";
+import { ADMIN_UIDS } from "./js/config.js";
+import { DAYS, TIMES, STORAGE_KEY, CURRENT_VERSION, COLORS } from "./js/core/constants.js";
+import { formatHour, uid, esc } from "./js/core/utils.js";
+import { defaultState, validateAndNormalize } from "./js/core/validation.js";
+import { writeLocalSnapshot, commitSharedSnapshot, getRecoverySnapshot, getQueuedSaveBase } from "./js/services/schedule-storage.js";
+import * as scheduleDomain from "./js/domain/schedule.js";
+import { createUiFeedback } from "./js/ui/feedback.js";
+import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
+import { createCopyPlanner } from "./js/features/copy-planner.js";
+import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
+import { buildDayMetrics } from "./js/domain/schedule-metrics.js";
+import { getAccountInitial } from "./js/ui/header-context.js";
 
 (() => {
 'use strict';
 
-const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const TIMES = Array.from({length: 11}, (_, i) => ({ start: 11 + i, end: 12 + i, label: `${formatHour(11+i)}–${formatHour(12+i)}` }));
-const STORAGE_KEY = 'ddaSchedulerData';
-const CURRENT_VERSION = 2;
-const COLORS = [
-  ['#efedff','#5749b3','#8b7cf6'], ['#fff2cf','#765600','#e5b53d'],
-  ['#e1f4eb','#176b4d','#48a77e'], ['#e2edff','#315b99','#6d9de3'],
-  ['#ffe8e7','#9b4545','#df8580'], ['#f4e7f5','#814a87','#b77cbd']
-];
 const $ = id => document.getElementById(id);
 let currentAuthUser = null;
 let isAdmin = false;
-let cloudStatusKnown = false;
-let cloudHasData = false;
+const cloudState = createCloudStatusState();
 let firstCloudSnapshot = true;
 let cloudInitializationPending = false;
-function canEdit() { return isAdmin && cloudStatusKnown; }
+let lastCloudSnapshot = null;
+let saveQueue = Promise.resolve();
+let saveGeneration = 0;
+// Latest local snapshot already queued for saving. A following local edit may
+// build on it, but must never silently rebase over an unrelated remote update.
+let queuedSaveSnapshot = null;
+function canEdit() {
+  return isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.error;
+}
 function setCloudStatus(message, stateName="") {
   const node = $('cloudStatus');
   if (!node) return;
   node.textContent = message;
   node.dataset.state = stateName;
 }
+function renderCloudStatus() {
+  const status = resolveCloudStatus(cloudState);
+  setCloudStatus(status.message, status.state);
+}
 function updateAccessUI() {
   const editable = canEdit();
   document.querySelectorAll('.admin-only').forEach(node => { node.hidden = !editable; });
-  $('adminAuthBtn').textContent = currentAuthUser ? 'Sign out' : 'Admin sign in';
-  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || 'Admin account') : currentAuthUser ? 'Sign out of this unauthorized account' : 'Sign in with the DDA admin account';
+  $('adminAuthBtn').querySelector('.account-avatar').textContent = getAccountInitial(currentAuthUser);
+  const authAction = !currentAuthUser
+    ? 'Sign in with the DDA admin account'
+    : isAdmin
+      ? 'Sign out of admin account'
+      : 'Sign out of this unauthorized account';
+  $('adminAuthBtn').setAttribute('aria-label', authAction);
+  $('adminAuthBtn').querySelector('.account-action-text').textContent = currentAuthUser ? 'Log out' : 'Log in';
+  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || authAction) : authAction;
+  $('facultyHint').textContent = editable
+    ? 'Drag a faculty onto a slot'
+    : 'View-only access · sign in to assign faculty';
   if (!editable && !$('view-manage').hidden) switchView('timetable');
   $('syncNote').textContent = editable
     ? 'Admin mode · changes sync automatically to all connected devices'
@@ -208,151 +153,68 @@ function updateAccessUI() {
   if (editable) renderManage();
 }
 async function initializeCloudFromLocal() {
-  if (!isAdmin || !cloudStatusKnown || cloudHasData || cloudInitializationPending) return;
+  if (!isAdmin || !cloudState.database.initialized || !cloudState.database.connected || cloudState.database.error || cloudState.database.hasData || cloudInitializationPending) return;
   const hasLocalSchedule = state.faculty.length || state.batches.length || state.subjects.length || state.sessions.length;
   if (!hasLocalSchedule) {
-    setCloudStatus('Connected · ready for first schedule', 'success');
+    renderCloudStatus();
     return;
   }
   cloudInitializationPending = true;
-  setCloudStatus('Publishing this device’s saved timetable…', 'pending');
+  cloudState.write = { status: 'saving', error: null };
+  renderCloudStatus();
   try {
     state.version = CURRENT_VERSION;
-    await set(sharedScheduleRef, state);
-    cloudHasData = true;
-    setStorageWarning('');
-    setCloudStatus('Shared timetable connected · Admin', 'success');
+    const initialSnapshot = JSON.parse(JSON.stringify(state));
+    const result = await commitSharedSnapshot(sharedScheduleRef, null, initialSnapshot, runTransaction, get);
+    if (!result.committed) {
+      // Another administrator may have initialized the database at the same time.
+      // Preserve that first successful write rather than replacing it with local data.
+      const latest = result.snapshot;
+      if (latest) {
+        const normalized = validateAndNormalize(latest);
+        if (normalized.ok) {
+          state = normalized.state;
+          lastCloudSnapshot = JSON.parse(JSON.stringify(latest));
+          lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
+          const localResult = writeLocalSnapshot(STORAGE_KEY, state);
+          cloudState.database.hasData = true;
+          cloudState.write = { status: 'saved', error: null };
+          setStorageWarning(localResult.ok ? '' : 'The shared schedule loaded, but browser backup storage is unavailable.');
+          renderCloudStatus();
+          notify('The shared timetable was initialized on another device. The latest schedule has been loaded.');
+          return;
+        }
+      }
+      throw new Error('The shared schedule was initialized elsewhere but could not be validated.');
+    }
+    lastCloudSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
+    lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(initialSnapshot));
+    const localResult = writeLocalSnapshot(STORAGE_KEY, initialSnapshot);
+    cloudState.database.hasData = true;
+    cloudState.write = { status: 'saved', error: null };
+    setStorageWarning(localResult.ok ? '' : 'The shared schedule was initialized, but browser backup storage is unavailable.');
+    renderCloudStatus();
     notify('This device’s saved timetable is now shared.');
   } catch (error) {
-    setCloudStatus('Cloud write blocked', 'error');
-    setStorageWarning('The database is reachable, but Firebase rules do not allow this account to publish. Check the Realtime Database Rules and the admin account UID.');
+    cloudState.write = { status: 'failed', error };
+    renderCloudStatus();
+    setStorageWarning('Could not publish the local schedule to the shared database. Check the connection, admin account and Realtime Database Rules.');
   } finally {
     cloudInitializationPending = false;
     updateAccessUI();
   }
 }
 
-function formatHour(hour) {
-  const h = hour % 12 || 12;
-  return `${h} ${hour < 12 ? 'AM' : 'PM'}`;
-}
-function uid(prefix) { return `${prefix}_${Math.random().toString(36).slice(2,10)}`; }
-function defaultState() { return { version: CURRENT_VERSION, faculty: [], batches: [], subjects: [], availability: {}, sessions: [] }; }
-function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-}
 function setStorageWarning(message='') {
   const node = $('storageWarning');
   if (!node) return;
   node.textContent = message;
   node.hidden = !message;
 }
-function notify(message) {
-  const node = $('notice');
-  node.textContent = message;
-  node.classList.add('show');
-  clearTimeout(notify.timer);
-  notify.timer = setTimeout(() => node.classList.remove('show'), 3000);
-}
+
 function formatSlot(index) { return TIMES[index]?.label || 'Unknown time'; }
 
-// Validate and normalize both current backups and the previous v1 format.
-function validateAndNormalize(raw) {
-  const errors = [];
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {ok:false, errors:['Backup must contain a JSON object.']};
-  if (![1, CURRENT_VERSION].includes(raw.version)) errors.push('Unsupported backup version.');
-  for (const key of ['faculty','batches','subjects','sessions']) {
-    if (!Array.isArray(raw[key])) errors.push(`Missing or invalid ${key} list.`);
-  }
-  if (errors.length) return {ok:false, errors};
 
-  const clean = defaultState();
-  const copyEntities = (list, type) => {
-    const seenIds = new Set(), seenNames = new Set(), result = [];
-    for (const item of list) {
-      if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim()) {
-        errors.push(`Invalid ${type} record.`); continue;
-      }
-      const id = item.id.trim(), name = item.name.trim(), lower = name.toLocaleLowerCase();
-      if (seenIds.has(id)) errors.push(`Duplicate ${type} ID: ${id}.`);
-      if (seenNames.has(lower)) errors.push(`Duplicate ${type} name: ${name}.`);
-      seenIds.add(id); seenNames.add(lower);
-      result.push({id, name, ...(type === 'faculty' ? {subjectIds:Array.isArray(item.subjectIds) ? [...new Set(item.subjectIds.filter(v => typeof v === 'string'))] : []} : {})});
-    }
-    return result;
-  };
-  clean.faculty = copyEntities(raw.faculty, 'faculty');
-  clean.batches = copyEntities(raw.batches, 'batch');
-  clean.subjects = copyEntities(raw.subjects, 'subject');
-  const facultyIds = new Set(clean.faculty.map(x=>x.id));
-  const batchIds = new Set(clean.batches.map(x=>x.id));
-  const subjectIds = new Set(clean.subjects.map(x=>x.id));
-  for (const f of clean.faculty) {
-    f.subjectIds = f.subjectIds.filter(id => {
-      if (!subjectIds.has(id)) { errors.push(`Faculty ${f.name} refers to a missing subject.`); return false; }
-      return true;
-    });
-  }
-
-  const rawAvailability = raw.availability && typeof raw.availability === 'object' && !Array.isArray(raw.availability) ? raw.availability : {};
-  for (const f of clean.faculty) {
-    const days = rawAvailability[f.id] && typeof rawAvailability[f.id] === 'object' ? rawAvailability[f.id] : {};
-    clean.availability[f.id] = {};
-    for (const day of DAYS) {
-      const values = Array.isArray(days[day]) ? days[day] : [];
-      const valid = [...new Set(values.filter(v => Number.isInteger(v) && v >= 0 && v < TIMES.length))];
-      if (valid.length !== values.length) errors.push(`Invalid availability values for ${f.name} on ${day}.`);
-      clean.availability[f.id][day] = valid;
-    }
-  }
-
-  const sessionIds = new Set();
-  for (const rawSession of raw.sessions) {
-    if (!rawSession || typeof rawSession !== 'object') { errors.push('Invalid class session.'); continue; }
-    const s = {
-      id: typeof rawSession.id === 'string' ? rawSession.id.trim() : '',
-      day: rawSession.day,
-      time: rawSession.time,
-      facultyId: rawSession.facultyId ?? null,
-      subjectId: rawSession.subjectId ?? null,
-      batchIds: Array.isArray(rawSession.batchIds) ? [...new Set(rawSession.batchIds.filter(v=>typeof v==='string'))] : []
-    };
-    if (!s.id || sessionIds.has(s.id)) errors.push('Missing or duplicate session ID.');
-    sessionIds.add(s.id);
-    if (!DAYS.includes(s.day)) errors.push(`Invalid day in session ${s.id}.`);
-    if (!Number.isInteger(s.time) || s.time < 0 || s.time >= TIMES.length) errors.push(`Invalid time slot in session ${s.id}.`);
-    if (s.facultyId !== null && !facultyIds.has(s.facultyId)) errors.push(`Session ${s.id} refers to a missing faculty member.`);
-    if (s.subjectId !== null && !subjectIds.has(s.subjectId)) errors.push(`Session ${s.id} refers to a missing subject.`);
-    if (s.facultyId !== null && s.subjectId === null) errors.push(`Session ${s.id} has a faculty member but no subject.`);
-    if (s.facultyId !== null && s.subjectId !== null) {
-      const f = clean.faculty.find(x=>x.id===s.facultyId);
-      if (!f?.subjectIds.includes(s.subjectId)) errors.push(`Faculty is not qualified for the subject in session ${s.id}.`);
-      if ((clean.availability[s.facultyId]?.[s.day] || []).includes(s.time)) errors.push(`Faculty is unavailable for session ${s.id}.`);
-    }
-    if (!s.batchIds.length) errors.push(`Session ${s.id} has no batches.`);
-    for (const id of s.batchIds) if (!batchIds.has(id)) errors.push(`Session ${s.id} refers to a missing batch.`);
-    clean.sessions.push(s);
-  }
-
-  const batchSlotKeys = new Set(), facultySlotKeys = new Set(), dailyCounts = new Map();
-  for (const s of clean.sessions) {
-    for (const bId of s.batchIds) {
-      const slotKey = `${bId}|${s.day}|${s.time}`;
-      if (batchSlotKeys.has(slotKey)) errors.push(`A batch has two sessions at the same time (${s.day}, ${formatSlot(s.time)}).`);
-      batchSlotKeys.add(slotKey);
-      const countKey = `${bId}|${s.day}`;
-      dailyCounts.set(countKey, (dailyCounts.get(countKey)||0) + 1);
-    }
-    if (s.facultyId !== null) {
-      const key = `${s.facultyId}|${s.day}|${s.time}`;
-      if (facultySlotKeys.has(key)) errors.push(`A faculty member is double-booked (${s.day}, ${formatSlot(s.time)}).`);
-      facultySlotKeys.add(key);
-    }
-  }
-  for (const [key,count] of dailyCounts) if (count > 2) errors.push(`A batch has more than two classes on one day (${key.split('|')[1]}).`);
-  if (errors.length) return {ok:false, errors:[...new Set(errors)]};
-  return {ok:true, state:clean};
-}
 
 let startupWarning = '';
 function loadState() {
@@ -376,7 +238,11 @@ function loadState() {
   }
 }
 let state = loadState();
+// Keep the last locally confirmed snapshot separate from optimistic in-memory edits.
+let lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(state));
 let selectedDay = 0;
+let compactMode = false;
+try { compactMode = localStorage.getItem('ddaSchedulerCompact') === '1'; } catch (error) {}
 let mergeMode = false;
 let selectedCells = [];
 let manageTab = 'faculty';
@@ -385,38 +251,119 @@ let draggedFacultyId = null;
 function save() {
   if (!canEdit()) {
     notify('Sign in with the admin account to change the shared timetable.');
-    return false;
+    return Promise.resolve(false);
   }
   state.version = CURRENT_VERSION;
-  const serialized = JSON.stringify(state);
-  try {
-    localStorage.setItem(STORAGE_KEY, serialized);
-    setStorageWarning('');
-  } catch (error) {
-    setStorageWarning('Browser backup storage is unavailable. Changes will still be saved to the shared cloud database.');
-  }
-  setCloudStatus('Syncing changes…', 'pending');
-  set(sharedScheduleRef, state).then(() => {
-    cloudHasData = true;
-    setStorageWarning('');
-    setCloudStatus('All devices synced', 'success');
-  }).catch(error => {
-    setCloudStatus('Cloud sync failed', 'error');
-    setStorageWarning('Your change could not reach Firebase. Check your internet connection and the Realtime Database security rules. Export a backup before leaving this page.');
-    notify('Cloud sync failed. Your local backup remains on this device.');
+  const snapshot = JSON.parse(JSON.stringify(state));
+  cloudState.write = { status: 'saving', error: null };
+  setStorageWarning('');
+  renderCloudStatus();
+
+  // Serialize local writes and compare against the latest confirmed cloud snapshot.
+  // A stale administrator snapshot is rejected rather than replacing newer shared data.
+  const queuedGeneration = saveGeneration;
+  // Capture the compare-and-set base when this edit is enqueued, not when it
+  // eventually reaches the front of the queue. Otherwise a remote listener
+  // update could silently become the baseline for an older local edit.
+  const expectedSnapshot = getQueuedSaveBase(queuedSaveSnapshot, lastCloudSnapshot);
+  queuedSaveSnapshot = snapshot;
+  saveQueue = saveQueue.then(async () => {
+    if (queuedGeneration !== saveGeneration) return false;
+    try {
+      const result = await commitSharedSnapshot(sharedScheduleRef, expectedSnapshot, snapshot, runTransaction, get);
+      if (!result.committed) {
+        saveGeneration += 1;
+        queuedSaveSnapshot = null;
+        const latest = result.snapshot;
+        if (latest) {
+          const normalized = validateAndNormalize(latest);
+          if (normalized.ok) {
+            lastCloudSnapshot = JSON.parse(JSON.stringify(latest));
+            lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(normalized.state));
+            state = normalized.state;
+            cloudState.database.hasData = true;
+            const localResult = writeLocalSnapshot(STORAGE_KEY, state);
+            setStorageWarning(localResult.ok ? '' : 'The latest shared schedule loaded, but browser backup storage is unavailable.');
+            renderTimetable();
+            if (canEdit()) renderManage();
+          } else {
+            cloudState.database.error = 'invalid-data';
+            setStorageWarning('The latest shared schedule failed validation. Editing is disabled to protect the shared data.');
+          }
+        } else {
+          const empty = defaultState();
+          state = empty;
+          lastCloudSnapshot = null;
+          lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(empty));
+          cloudState.database.hasData = false;
+          const localResult = writeLocalSnapshot(STORAGE_KEY, empty);
+          setStorageWarning(localResult.ok ? 'The shared schedule was cleared by another administrator. The latest empty state has been loaded.' : 'The shared schedule was cleared by another administrator, and browser backup storage is unavailable.');
+          renderTimetable();
+          if (canEdit()) renderManage();
+        }
+        cloudState.write = { status: 'failed', error: 'schedule-conflict' };
+        renderCloudStatus();
+        notify('Another administrator updated the schedule. Your stale change was not saved; the latest schedule has been loaded.');
+        return false;
+      }
+      // Keep the exact value Firebase confirms it persisted as the next
+      // compare-and-set baseline. RTDB may omit null-valued fields and empty
+      // child objects, so the local candidate is not always byte-for-byte equal.
+      const committedSnapshot = result.snapshot;
+      lastCloudSnapshot = committedSnapshot == null ? null : JSON.parse(JSON.stringify(committedSnapshot));
+      if (queuedSaveSnapshot === snapshot) queuedSaveSnapshot = null;
+      const committedNormalized = committedSnapshot == null ? null : validateAndNormalize(committedSnapshot);
+      lastConfirmedLocalSnapshot = committedNormalized?.ok
+        ? JSON.parse(JSON.stringify(committedNormalized.state))
+        : JSON.parse(JSON.stringify(snapshot));
+      const localResult = writeLocalSnapshot(STORAGE_KEY, snapshot);
+      cloudState.database.hasData = true;
+      cloudState.write = { status: 'saved', error: null };
+      setStorageWarning(localResult.ok ? '' : 'Cloud save succeeded, but browser backup storage is unavailable.');
+      renderCloudStatus();
+      return true;
+    } catch (error) {
+      // The in-memory UI may already reflect this edit. Revert it to the last
+      // confirmed snapshot and invalidate later queued snapshots based on it.
+      saveGeneration += 1;
+      queuedSaveSnapshot = null;
+      const rollback = getRecoverySnapshot(lastCloudSnapshot, lastConfirmedLocalSnapshot);
+      state = rollback || defaultState();
+      if (rollback) {
+        lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(rollback));
+        writeLocalSnapshot(STORAGE_KEY, rollback);
+      }
+      cloudState.write = { status: 'failed', error };
+      renderCloudStatus();
+      setStorageWarning('The cloud save failed. The unconfirmed change was reverted; your last confirmed schedule has been restored.');
+      renderTimetable();
+      if (canEdit()) renderManage();
+      notify('Cloud save failed. Your last confirmed schedule has been restored; please retry your change.');
+      return false;
+    }
   });
-  return true;
+  return saveQueue;
 }
-function faculty(id) { return state.faculty.find(x=>x.id===id); }
-function batch(id) { return state.batches.find(x=>x.id===id); }
-function subject(id) { return state.subjects.find(x=>x.id===id); }
-function sessionFor(batchId, day, time) { return state.sessions.find(s=>s.day===day && s.time===time && s.batchIds.includes(batchId)); }
-function sessionsForBatchDay(batchId, day, excludeId=null) { return state.sessions.filter(s=>s.id!==excludeId && s.day===day && s.batchIds.includes(batchId)); }
-function isAvailable(f, day, time) { return !((state.availability[f.id]?.[day] || []).includes(time)); }
-function facultyBusy(fId, day, time, excludeId=null) { return state.sessions.some(s=>s.id!==excludeId && s.day===day && s.time===time && s.facultyId===fId); }
-function eligibleSubjects(f) { return f ? (f.subjectIds||[]).filter(id=>!!subject(id)) : []; }
-function activeFaculty() { return state.faculty.filter(f=>eligibleSubjects(f).length>0); }
-let lastFocusedElement = null;
+function faculty(id) { return scheduleDomain.faculty(state,id); }
+function batch(id) { return scheduleDomain.batch(state,id); }
+function subject(id) { return scheduleDomain.subject(state,id); }
+function sessionFor(batchId,day,time) { return scheduleDomain.sessionFor(state,batchId,day,time); }
+function sessionsForBatchDay(batchId,day,excludeId=null) { return scheduleDomain.sessionsForBatchDay(state,batchId,day,excludeId); }
+function isAvailable(f,day,time) { return scheduleDomain.isAvailable(state,f,day,time); }
+function facultyBusy(fId,day,time,excludeId=null) { return scheduleDomain.facultyBusy(state,fId,day,time,excludeId); }
+function eligibleSubjects(f) { return scheduleDomain.eligibleSubjects(state,f); }
+function activeFaculty() { return scheduleDomain.activeFaculty(state); }
+function facultyPalette(f) { return scheduleDomain.facultyPalette(f,COLORS); }
+function setCompactMode(enabled) {
+  compactMode=!!enabled;
+  try { localStorage.setItem('ddaSchedulerCompact',compactMode?'1':'0'); } catch (error) {}
+  $('normalModeBtn').classList.toggle('active',!compactMode);
+  $('compactModeBtn').classList.toggle('active',compactMode);
+  $('normalModeBtn').setAttribute('aria-pressed',String(!compactMode));
+  $('compactModeBtn').setAttribute('aria-pressed',String(compactMode));
+  $('tableHost').querySelector('.timetable')?.classList.toggle('compact',compactMode);
+}
+const { openModal, closeModal, notify } = createUiFeedback();
 function openAdminLogin() {
   if (currentAuthUser) {
     signOut(firebaseAuth).catch(error => notify('Could not sign out. Please try again.'));
@@ -458,19 +405,8 @@ function openAdminLogin() {
   $('adminEmail').focus();
 }
 
-function openModal(content) {
-  lastFocusedElement = document.activeElement;
-  $('modal').innerHTML = content;
-  const heading = $('modal').querySelector('h3');
-  if (heading) heading.id = 'modalTitle';
-  $('modalBackdrop').classList.add('show');
-  const firstControl = $('modal').querySelector('input:not([type="checkbox"]), select, button');
-  if (firstControl) firstControl.focus();
-}
-function closeModal() {
-  $('modalBackdrop').classList.remove('show');
-  if (lastFocusedElement && document.contains(lastFocusedElement)) lastFocusedElement.focus();
-}
+
+
 $('modalBackdrop').addEventListener('click', e=>{ if(e.target===$('modalBackdrop')) closeModal(); });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
 
@@ -487,24 +423,17 @@ function switchView(view) {
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
 function renderDays() {
-  $('dayPills').innerHTML = DAYS.map((day,index)=>`<button type="button" data-day="${index}" class="${index===selectedDay?'active':''}">${day.slice(0,3)}</button>`).join('');
+  $('dayPills').innerHTML = DAYS.map((day,index)=>`<button type="button" data-day="${index}" class="${index===selectedDay?'active':''}" aria-label="${day}" aria-pressed="${index===selectedDay}" title="${day}">${day.slice(0,3)}</button>`).join('');
   $('dayPills').querySelectorAll('button').forEach(button=>button.onclick=()=>{selectedDay=Number(button.dataset.day);selectedCells=[];renderTimetable();});
 }
-function getDayCounts(day) {
-  const planned = new Map(state.batches.map(b=>[b.id,0]));
-  state.sessions.filter(s=>s.day===day).forEach(s=>s.batchIds.forEach(id=>planned.set(id,(planned.get(id)||0)+1)));
-  return planned;
-}
 function renderSummary() {
-  const day = DAYS[selectedDay];
-  const daySessions = state.sessions.filter(s=>s.day===day);
-  const unassigned = daySessions.filter(s=>!s.facultyId || !s.subjectId).length;
-  const counts = getDayCounts(day);
-  const pending = [...counts.values()].reduce((sum,count)=>sum+Math.max(0,2-count),0);
+  const metrics = buildDayMetrics(state, DAYS[selectedDay]);
+  $('summary').setAttribute('aria-label', `${DAYS[selectedDay]} schedule summary`);
   $('summary').innerHTML = `
-    <div class="stat"><strong>${daySessions.length}</strong><span>Planned class sessions</span></div>
-    <div class="stat"><strong>${unassigned}</strong><span>Need faculty or subject</span></div>
-    <div class="stat"><strong>${pending}</strong><span>Class slots still to add</span></div>`;
+    <div class="stat stat-sessions" role="group" aria-label="${metrics.plannedSessions} sessions. Session records; a shared session counts once."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v4m10-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/></svg></span><span class="stat-value">${metrics.plannedSessions}</span><span class="stat-label">Sessions</span></div>
+    <div class="stat stat-complete" role="group" aria-label="${metrics.completePlacements} of ${metrics.requiredPlacements} placements complete. Shared sessions count once for each participating batch."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-9"/></svg></span><span class="stat-value">${metrics.completePlacements}<small>/${metrics.requiredPlacements}</small></span><span class="stat-label">Complete</span></div>
+    <div class="stat stat-incomplete ${metrics.incompletePlacements?'has-incomplete':''}" role="group" aria-label="${metrics.incompletePlacements} incomplete occupied placements missing faculty or subject details."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 4.7 2.8 18a1.5 1.5 0 0 0 1.3 2.2h15.8a1.5 1.5 0 0 0 1.3-2.2l-7.5-13.3a2 2 0 0 0-3.4 0Z"/></svg></span><span class="stat-value">${metrics.incompletePlacements}</span><span class="stat-label">Incomplete</span></div>
+    <div class="stat stat-empty" role="group" aria-label="${metrics.emptyRequiredPlacements} required placements remaining to reach two classes per batch."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></span><span class="stat-value">${metrics.emptyRequiredPlacements}</span><span class="stat-label">Empty</span></div>`;
 }
 function renderFacultyTiles() {
   const host = $('facultyTiles');
@@ -512,65 +441,108 @@ function renderFacultyTiles() {
     host.innerHTML = `<div class="empty-state" style="padding:18px 8px;grid-column:1/-1"><strong>No faculty yet</strong><span>Add faculty in Manage to begin.</span></div>`;
     return;
   }
-  host.innerHTML = state.faculty.map((f,index)=>{
-    const palette = COLORS[index%COLORS.length];
-    const assigned = state.sessions.filter(s=>s.day===DAYS[selectedDay] && s.facultyId===f.id).length;
-    const unavailable = (state.availability[f.id]?.[DAYS[selectedDay]]||[]).length;
-    const free = TIMES.length-unavailable-assigned;
-    const status = eligibleSubjects(f).length ? `${assigned} classes · ${Math.max(0,free)} free slots` : 'Add teaching subjects';
-    return `<div class="faculty-tile" draggable="${canEdit() && eligibleSubjects(f).length>0}" data-fid="${esc(f.id)}" style="--tile:${palette[2]}">
-      <div class="faculty-name">${esc(f.name)}</div><div class="faculty-subjects">${eligibleSubjects(f).map(id=>esc(subject(id).name)).join(' · ')||'No subjects selected'}</div>
-      <div class="faculty-status ${eligibleSubjects(f).length?'':'busy'}">${esc(status)}</div></div>`;
+  host.innerHTML = state.faculty.map(f=>{
+    const palette = facultyPalette(f);
+    const subjectNames = eligibleSubjects(f).map(id=>subject(id)?.name).filter(Boolean);
+    return `<div class="faculty-tile" draggable="${canEdit() && subjectNames.length>0}" data-fid="${esc(f.id)}" style="--tile:${palette[2]}" aria-label="${esc(f.name)} faculty tile">
+      <div class="faculty-name">${esc(f.name)}</div><div class="faculty-subjects">${subjectNames.map(name=>esc(name)).join(' · ')||'No subjects selected'}</div></div>`;
   }).join('');
   host.querySelectorAll('.faculty-tile[draggable="true"]').forEach(tile=>{
     tile.addEventListener('dragstart',event=>{draggedFacultyId=tile.dataset.fid;tile.classList.add('dragging');event.dataTransfer.setData('text/plain',draggedFacultyId);event.dataTransfer.effectAllowed='copy';});
     tile.addEventListener('dragend',()=>{draggedFacultyId=null;tile.classList.remove('dragging');});
   });
 }
+
+let copySchedulePreview = null;
+function logicalSessionKey(session) { return scheduleDomain.logicalSessionKey(session); }
+const copyPlanner=createCopyPlanner({getState:()=>state,faculty,batch,subject,eligibleSubjects,isAvailable,logicalSessionKey});
+const copyConflictReasons=(candidate,day,plannedSessions)=>copyPlanner.copyConflictReasons(candidate,day,plannedSessions);
+const buildCopyPreview=(sourceDay,targetDays)=>copyPlanner.buildCopyPreview(sourceDay,targetDays);
+function renderCopyPreview(preview) {
+  const all=preview.days.flatMap(d=>d.rows);
+  const ready=all.filter(x=>x.result.status==='ready').length;
+  const existing=all.filter(x=>x.result.status==='existing').length;
+  const conflicts=all.filter(x=>x.result.status==='conflict').length;
+  const dayHtml=preview.days.map(day=>`<div class="copy-preview-day"><h4>${esc(day.day)} · ${day.rows.filter(r=>r.result.status==='ready').length} ready · ${day.rows.filter(r=>r.result.status==='existing').length} existing · ${day.rows.filter(r=>r.result.status==='conflict').length} skipped</h4>${day.rows.map(row=>{const s=row.session;const label=(s.batchIds||[]).map(id=>batch(id)?.name||'Unknown batch').join(' + ');const status=row.result.status==='ready'?'Ready to copy':row.result.status==='existing'?'Already exists':'Skipped';return `<div class="copy-preview-row"><strong>${esc(label)}</strong> · ${esc(formatSlot(s.time))} · ${esc(subject(s.subjectId)?.name||'No subject')} · ${esc(status)}${row.result.reasons.length?`<div>${esc(row.result.reasons.join(' '))}</div>`:''}</div>`;}).join('')}</div>`).join('');
+  openModal(`<h3>Review schedule copy</h3><p class="desc">From ${esc(preview.sourceDay)} to ${esc(preview.targetDays.join(', '))}. Existing sessions and weekday availability are preserved.</p><div class="copy-summary"><div><strong>${ready}</strong><span>Ready to copy</span></div><div><strong>${existing}</strong><span>Already exists</span></div><div><strong>${conflicts}</strong><span>Skipped conflicts</span></div></div><div class="copy-preview-list" style="margin-top:12px">${dayHtml||'<p class="hint">No sessions to evaluate.</p>'}</div><div class="modal-actions"><button type="button" class="btn" id="copyCancelBtn">Cancel</button><button type="button" class="btn primary" id="copyConfirmBtn" ${ready?'':'disabled'}>Copy ${ready} sessions</button></div>`);
+  $('copyCancelBtn').onclick=closeModal;
+  $('copyConfirmBtn').onclick=()=>executeScheduleCopy(preview);
+}
+function openCopyScheduleModal() {
+  if(!canEdit()) return;
+  const sourceDay=DAYS[selectedDay],sourceCount=state.sessions.filter(s=>s.day===sourceDay).length;
+  if(!sourceCount){notify('The selected day has no sessions to copy.');return;}
+  const destinations=DAYS.filter(day=>day!==sourceDay);
+  openModal(`<h3>Copy ${esc(sourceDay)} schedule</h3><p class="desc">Fill empty slots on other days. Existing classes will never be replaced. Faculty availability stays independent.</p><div class="field full"><label>Destination days</label><div class="copy-day-list">${destinations.map(day=>`<label class="copy-day-option"><input type="checkbox" name="copyDay" value="${esc(day)}" checked> ${esc(day)}</label>`).join('')}</div></div><p class="hint" style="margin-top:10px">${sourceCount} source sessions · Duplicate and conflicting sessions will be skipped.</p><div class="modal-actions"><button type="button" class="btn" id="copyCancelBtn">Cancel</button><button type="button" class="btn primary" id="copyReviewBtn">Review copy</button></div>`);
+  $('copyCancelBtn').onclick=closeModal;
+  $('copyReviewBtn').onclick=()=>{
+    const targets=[...$('modal').querySelectorAll('input[name="copyDay"]:checked')].map(input=>input.value);
+    if(!targets.length){notify('Select at least one destination day.');return;}
+    copySchedulePreview=buildCopyPreview(sourceDay,targets);
+    renderCopyPreview(copySchedulePreview);
+  };
+}
+let copyInProgress = false;
+async function executeScheduleCopy(preview) {
+  if(copyInProgress) return;
+  if(!canEdit()){notify('Administrator access is required.');return;}
+  if(JSON.stringify(state)!==preview.stateSnapshot){
+    notify('The schedule changed while the preview was open. Please review the copy again.');
+    openCopyScheduleModal();
+    return;
+  }
+
+  const additions=[];
+  for(const day of preview.days){
+    const planned=[];
+    for(const row of day.rows){
+      if(row.result.status!=='ready') continue;
+      const source=state.sessions.find(session=>session.id===row.sourceId);
+      if(!source) continue;
+      const candidate={...source,id:uid('session'),day:day.day,batchIds:[...source.batchIds]};
+      const check=copyConflictReasons(candidate,day.day,planned);
+      if(check.status==='ready'){planned.push(candidate);additions.push(candidate);}
+    }
+  }
+  if(!additions.length){closeModal();notify('No new sessions to copy.');return;}
+
+  copyInProgress=true;
+  try {
+    // Use the same serialized compare-and-set save path as every other mutation.
+    // This keeps cloud/local confirmed snapshots in sync and applies rollback on failure.
+    state={...state,sessions:[...state.sessions,...additions]};
+    if(!await save()) return;
+
+    closeModal();
+    renderTimetable();
+    renderManage();
+    const perDay=preview.days.map(day=>`${day.day}: ${additions.filter(session=>session.day===day.day).length}`).join(' · ');
+    notify(`Copied ${additions.length} sessions. ${perDay}`);
+  } finally {
+    copyInProgress=false;
+  }
+}
 function renderTimetable() {
   renderDays();renderSummary();renderFacultyTiles();
   const host=$('tableHost');
-  if(!state.batches.length){host.innerHTML=`<div class="empty-state"><strong>No batches added</strong>Add your first batch from the Manage section.</div>`;updateMergeButton();return;}
-  let html=`<table class="timetable"><thead><tr><th>Batch</th>${TIMES.map(t=>`<th>${t.label}</th>`).join('')}</tr></thead><tbody>`;
-  const dailyCounts=getDayCounts(DAYS[selectedDay]);
-  state.batches.forEach(b=>{
-    const count=dailyCounts.get(b.id)||0;
-    html+=`<tr><td class="batch-name">${esc(b.name)}<span class="batch-meta">${count}/2 classes</span></td>`;
-    TIMES.forEach((slot,time)=>{
-      const session=sessionFor(b.id,DAYS[selectedDay],time);
-      const selected=selectedCells.some(cell=>cell.batchId===b.id&&cell.time===time);
-      if(session){
-        const f=faculty(session.facultyId),sub=subject(session.subjectId);
-        const fi=Math.max(0,state.faculty.findIndex(x=>x.id===session.facultyId));
-        const palette=COLORS[fi%COLORS.length];
-        const incomplete=!session.facultyId||!session.subjectId;
-        const merged=session.batchIds.length>1;
-        const background=incomplete?'#f0f1f5':merged?'#fff0c8':palette[0];
-        const ink=incomplete?'#646a7a':merged?'#795800':palette[1];
-        html+=`<td><div class="slot assigned ${selected?'selected':''}" data-bid="${esc(b.id)}" data-time="${time}" data-sid="${esc(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace">
-          <span class="teacher">${esc(f?.name||'Unassigned')}</span><span class="subject">${esc(sub?.name||'Choose subject')}</span>
-          ${merged?`<span class="merged">↔ ${session.batchIds.length} batches</span>`:''}
-          ${canEdit()?`<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${esc(session.id)}">×</button>`:''}</div></td>`;
-      } else {
-        html+=`<td><div class="slot empty ${selected?'drag-over':''}" data-bid="${esc(b.id)}" data-time="${time}">${mergeMode?'Select':'＋'}</div></td>`;
-      }
-    });
-    html+='</tr>';
+  host.innerHTML=renderTimetableMarkup({
+    state, day:DAYS[selectedDay], times:TIMES, selectedCells, compactMode, mergeMode,
+    canEdit, sessionFor, faculty, subject, facultyPalette, escape:esc
   });
-  html+='</tbody></table>';
-  host.innerHTML=html;
+  if(!state.batches.length){updateMergeButton();return;}
   host.querySelectorAll('.slot').forEach(slot=>{
     slot.addEventListener('dragover',event=>{if(!canEdit())return;event.preventDefault();slot.classList.add('drag-over');});
     slot.addEventListener('dragleave',()=>slot.classList.remove('drag-over'));
-    slot.addEventListener('drop',event=>{
-      if(!canEdit())return;
-      event.preventDefault();slot.classList.remove('drag-over');
-      const id=event.dataTransfer.getData('text/plain')||draggedFacultyId;
-      if(id)assignFaculty(slot.dataset.bid,Number(slot.dataset.time),id);
-    });
+    slot.addEventListener('drop',event=>{if(!canEdit())return;event.preventDefault();slot.classList.remove('drag-over');const id=event.dataTransfer.getData('text/plain')||draggedFacultyId;if(id)assignFaculty(slot.dataset.bid,Number(slot.dataset.time),id);});
+    if(slot.classList.contains('assigned')){
+      slot.addEventListener('keydown',event=>{
+        if(event.target.closest('.slot-actions'))return;
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();slot.click();}
+      });
+    }
     slot.addEventListener('click',event=>{
       if(!canEdit()){notify('View-only mode · ask the DDA admin to make changes.');return;}
-      if(event.target.closest('.remove'))return;
+      if(event.target.closest('.slot-actions'))return;
       const batchId=slot.dataset.bid,time=Number(slot.dataset.time);
       if(mergeMode){toggleMergeCell(batchId,time);return;}
       const session=slot.dataset.sid?state.sessions.find(s=>s.id===slot.dataset.sid):null;
@@ -578,7 +550,7 @@ function renderTimetable() {
     });
   });
   host.querySelectorAll('[data-remove]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();removeSession(button.dataset.remove);}));
-  updateMergeButton();
+  updateMergeButton();setCompactMode(compactMode);
 }
 function updateMergeButton() {
   const button=$('mergeModeBtn');
@@ -618,7 +590,7 @@ function openAssignmentForm(data,sessionId=null) {
     const options=eligibleSubjects(faculty(fid));
     return `<option value="">Choose subject</option>`+options.map(id=>`<option value="${esc(id)}" ${id===selected?'selected':''}>${esc(subject(id).name)}</option>`).join('');
   };
-  openModal(`<h3>${existing?'Edit class':'Assign faculty'}</h3><p class="desc">${esc(batchNames)} · ${esc(data.day)} · ${formatSlot(data.time)}</p>
+  openModal(`<h3>${existing?'Edit class':'Assign faculty'}</h3><p class="desc">${esc(batchNames)} · ${esc(data.day)} · ${formatSlot(data.time)}</p>${existing && existing.batchIds.length>1?'<p class="shared-session-notice">This is one shared class. Changes or removal apply to every participating batch.</p>':''}
     <form id="assignmentForm"><div class="form-grid">
       <div class="field full"><label for="assignFaculty">Faculty</label><select id="assignFaculty" name="facultyId">${facultyOptions}</select></div>
       <div class="field full"><label for="assignSubject">Subject</label><select id="assignSubject" name="subjectId">${subjectOptionsFor(chosenFacultyId,chosenSubjectId)}</select></div>
@@ -631,7 +603,7 @@ function openAssignmentForm(data,sessionId=null) {
   };
   if(existing && existing.batchIds.length>1)$('unmergeFromEdit').onclick=()=>{closeModal();unmergeSession(existing.id);};
   if(existing)$('deleteFromEdit').onclick=()=>{closeModal();removeSession(existing.id);};
-  $('assignmentForm').onsubmit=event=>{
+  $('assignmentForm').onsubmit=async event=>{
     event.preventDefault();
     const facultyId=$('assignFaculty').value||null,subjectId=$('assignSubject').value||null;
     const f=faculty(facultyId);
@@ -649,7 +621,8 @@ function openAssignmentForm(data,sessionId=null) {
     }else{
       existing.facultyId=f.id;existing.subjectId=subjectId;
     }
-    save();closeModal();renderTimetable();notify('Class saved.');
+    if(!await save())return;
+    closeModal();renderTimetable();notify('Class saved.');
   };
 }
 function editSession(id){
@@ -657,13 +630,15 @@ function editSession(id){
   const s=state.sessions.find(item=>item.id===id);if(!s)return;
   openAssignmentForm({batchIds:s.batchIds,day:s.day,time:s.time,facultyId:s.facultyId},id);
 }
-function removeSession(id){
+async function removeSession(id){
   if(!canEdit())return;
   const s=state.sessions.find(item=>item.id===id);if(!s)return;
   if(!confirm('Remove this class slot from every batch participating in it?'))return;
-  state.sessions=state.sessions.filter(item=>item.id!==id);save();renderTimetable();notify('Class slot removed.');
+  state.sessions=state.sessions.filter(item=>item.id!==id);
+  if(!await save())return;
+  renderTimetable();notify('Class slot removed.');
 }
-function unmergeSession(id){
+async function unmergeSession(id){
   if(!canEdit())return;
   const session=state.sessions.find(item=>item.id===id);if(!session||session.batchIds.length<2)return;
   const batchNames=session.batchIds.map(id=>batch(id)?.name||'Unknown batch').join(', ');
@@ -673,7 +648,8 @@ function unmergeSession(id){
   otherBatches.forEach(batchId=>state.sessions.push({
     id:uid('session'),day:session.day,time:session.time,facultyId:null,subjectId:session.subjectId,batchIds:[batchId]
   }));
-  save();renderTimetable();notify('Shared class split. Assign faculty to the new unassigned slots.');
+  if(!await save())return;
+  renderTimetable();notify('Shared class split. Assign faculty to the new unassigned slots.');
 }
 function toggleMergeCell(batchId,time){
   if(!canEdit())return;
@@ -683,7 +659,7 @@ function toggleMergeCell(batchId,time){
   if(new Set(selectedCells.map(cell=>cell.time)).size>1){selectedCells.pop();notify('Select batch cells in the same time slot.');}
   renderTimetable();
 }
-function finishMerge(){
+async function finishMerge(){
   if(!canEdit())return;
   if(!mergeMode){mergeMode=true;selectedCells=[];notify('Select two or more batch cells in the same time slot. Existing classes can be included.');renderTimetable();return;}
   if(selectedCells.length<2){mergeMode=false;selectedCells=[];renderTimetable();notify('Merge cancelled.');return;}
@@ -708,7 +684,8 @@ function finishMerge(){
     target.subjectId=preferredSubject;
     target.facultyId=teacherChanged ? null : (preferredFaculty || target.facultyId || null);
     state.sessions=state.sessions.filter(s=>s.id===target.id||!existing.some(other=>other.id===s.id));
-    save();mergeMode=false;selectedCells=[];renderTimetable();
+    if(!await save())return;
+    mergeMode=false;selectedCells=[];renderTimetable();
     if(teacherChanged || !target.facultyId || !target.subjectId){
       openAssignmentForm({batchIds:target.batchIds,day,time,facultyId:preferredFaculty},target.id);
       notify('Batches merged. Confirm one faculty member for the shared class.');
@@ -731,7 +708,7 @@ function renderManage(){
   const host=$('manageContent'),items=state[manageTab];
   const labels={faculty:'Faculty',batches:'Batches',subjects:'Subjects'};
   const label=labels[manageTab];
-  host.innerHTML=`<div class="manage-head"><div><h3>${label}</h3><small style="color:var(--muted)">${items.length} ${label.toLowerCase()} added</small></div><button type="button" class="btn primary" id="addManage">＋ Add ${manageTab==='batches'?'batch':manageTab==='subjects'?'subject':'faculty'}</button></div><div class="data-list" id="dataList"></div>`;
+  host.innerHTML=`<div class="manage-head"><div><span class="eyebrow">ACADEMY DIRECTORY</span><h3>${label}</h3><small class="manage-count">${items.length} ${label.toLowerCase()} added</small></div><button type="button" class="btn primary" id="addManage">＋ Add ${manageTab==='batches'?'batch':manageTab==='subjects'?'subject':'faculty'}</button></div><div class="data-list" id="dataList"></div>`;
   $('addManage').onclick=()=>openEntityForm(manageTab);
   const list=$('dataList');
   if(!items.length){list.innerHTML=`<div class="empty-state"><strong>No ${label.toLowerCase()} added yet</strong>Use the button above to add your first ${manageTab==='batches'?'batch':manageTab==='subjects'?'subject':'faculty'}.</div>`;return;}
@@ -761,7 +738,7 @@ function openEntityForm(type,id=null){
   }
   openModal(`<h3>${item?'Edit':'Add'} ${title.toLowerCase()}</h3><p class="desc">Keep names short and easy to recognise.</p><form id="entityForm"><div class="form-grid"><div class="field full"><label for="entityName">${title} name</label><input id="entityName" name="name" required maxlength="60" value="${esc(item?.name||'')}" placeholder="${type==='faculty'?'e.g. Ankit Dubey':type==='batches'?'e.g. DDA 01':'e.g. Python'}"></div>${extra}</div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancel</button><button type="submit" class="btn primary">${item?'Save changes':'Add '+title.toLowerCase()}</button></div></form>`);
   $('cancelModal').onclick=closeModal;
-  $('entityForm').onsubmit=event=>{
+  $('entityForm').onsubmit=async event=>{
     event.preventDefault();
     const form=new FormData(event.target),name=String(form.get('name')||'').trim();
     if(!name){notify('Enter a name.');return;}
@@ -785,10 +762,11 @@ function openEntityForm(type,id=null){
       state.availability[entity.id]=nextAvailability;
       impacted.forEach(s=>{s.facultyId=null;});
     }else if(!item){state[type].push(entity);}
-    save();closeModal();renderManage();renderTimetable();notify(`${title} ${item?'updated':'added'}.`);
+    if(!await save())return;
+    closeModal();renderManage();renderTimetable();notify(`${title} ${item?'updated':'added'}.`);
   };
 }
-function deleteEntity(type,id){
+async function deleteEntity(type,id){
   if(!canEdit())return;
   const item=state[type].find(x=>x.id===id);if(!item)return;
   if(type==='faculty'){
@@ -809,7 +787,8 @@ function deleteEntity(type,id){
     state.faculty.forEach(f=>{f.subjectIds=(f.subjectIds||[]).filter(subjectId=>subjectId!==id);});
   }
   state[type]=state[type].filter(x=>x.id!==id);
-  save();renderManage();renderTimetable();notify(`${item.name} removed.`);
+  if(!await save())return;
+  renderManage();renderTimetable();notify(`${item.name} removed.`);
 }
 
 function downloadBackup(suffix=''){
@@ -826,7 +805,7 @@ function importBackup(file){
   if(file.size>5*1024*1024){notify('Backup file is too large (maximum 5 MB).');return;}
   const reader=new FileReader();
   reader.onerror=()=>notify('Could not read this file.');
-  reader.onload=()=>{
+  reader.onload=async()=>{
     let parsed;
     try{parsed=JSON.parse(reader.result);}catch(error){notify('This file is not valid JSON.');return;}
     const result=validateAndNormalize(parsed);
@@ -835,13 +814,23 @@ function importBackup(file){
     const hadData=state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length;
     if(hadData)downloadBackup('before-import');
     state=result.state;
-    if(save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('Backup restored successfully.');}
+    if(await save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('Backup restored successfully.');}
   };
   reader.readAsText(file);
 }
-function loadDemo(){
+function openLoadDemoConfirmation(){
   if(!canEdit())return;
-  if((state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length) && !confirm('Replace the current scheduler data with demo data? Export a backup first if needed.'))return;
+  const hasData=!!(state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length);
+  openModal(`<h3>Load demo data?</h3><p class="desc">This replaces the shared timetable with sample faculty, batches, subjects, availability and sessions. ${hasData?'Your current production schedule will be replaced.':'The current schedule is empty.'}</p><div class="setting-card" style="margin:12px 0"><strong>Before continuing</strong><p>Export a backup first if you may need the existing schedule. This action affects every connected device.</p></div><label class="check" style="margin-top:10px"><input type="checkbox" id="demoAcknowledge"> I understand this will replace the current shared schedule.</label><div class="modal-actions"><button type="button" class="btn" id="demoCancel">Cancel</button><button type="button" class="btn danger" id="demoConfirm" disabled>Continue</button></div>`);
+  $('demoCancel').onclick=closeModal;
+  $('demoAcknowledge').onchange=event=>{$('demoConfirm').disabled=!event.target.checked;};
+  $('demoConfirm').onclick=()=>{closeModal();loadDemo();};
+}
+async function loadDemo(){
+  if(!canEdit())return;
+  if(!window.confirm('Final confirmation: replace the shared timetable with demo data? This affects every connected device.'))return;
+  const hasExistingData=!!(state.faculty.length||state.batches.length||state.subjects.length||state.sessions.length);
+  if(hasExistingData)downloadBackup('before-demo');
   const subjects=[{id:'sub_python',name:'Python'},{id:'sub_sql',name:'SQL'},{id:'sub_powerbi',name:'Power BI'},{id:'sub_excel',name:'Advanced Excel'}];
   state={version:CURRENT_VERSION,subjects,batches:[{id:'batch_01',name:'DDA 01'},{id:'batch_02',name:'DDA 02'},{id:'batch_03',name:'DDA 03'}],
     faculty:[{id:'faculty_ankit',name:'Ankit Dubey',subjectIds:['sub_python','sub_sql']},{id:'faculty_nitin',name:'Nitin Hanotiya',subjectIds:['sub_powerbi','sub_excel']},{id:'faculty_gagan',name:'Gagan Zarbade',subjectIds:['sub_python','sub_sql']}],availability:{},sessions:[]};
@@ -852,62 +841,82 @@ function loadDemo(){
     {id:uid('session'),day:'Monday',time:1,facultyId:'faculty_gagan',subjectId:'sub_sql',batchIds:['batch_02']},
     {id:uid('session'),day:'Tuesday',time:2,facultyId:'faculty_ankit',subjectId:'sub_sql',batchIds:['batch_01','batch_02']}
   ];
-  if(!save())return;
+  if(!await save())return;
   selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('Demo data loaded.');
 }
 
 $('adminAuthBtn').onclick=openAdminLogin;
-$('quickAddBtn').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
-$('addFacultyQuick').onclick=()=>{if(!canEdit())return;switchView('manage');manageTab='faculty';renderManage();openEntityForm('faculty');};
-$('exportBtn').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
+$('addFacultyBtn').onclick=()=>{if(canEdit())openEntityForm('faculty');};
+$('copyDaysBtn').onclick=openCopyScheduleModal;
+$('normalModeBtn').onclick=()=>setCompactMode(false);
+$('compactModeBtn').onclick=()=>setCompactMode(true);
 $('settingsExport').onclick=()=>{downloadBackup();notify('Backup downloaded.');};
 $('importBtn').onclick=()=>{if(canEdit())$('importFile').click();};
 $('importFile').onchange=event=>{const file=event.target.files?.[0];if(file)importBackup(file);event.target.value='';};
-$('demoBtn').onclick=loadDemo;$('settingsDemo').onclick=loadDemo;
-$('resetBtn').onclick=()=>{
+$('settingsDemo').onclick=openLoadDemoConfirmation;
+$('resetBtn').onclick=async()=>{
   if(!canEdit())return;
   if(!confirm('Delete ALL shared scheduler data? This affects every connected device. Export a backup first if you may need it.'))return;
-  state=defaultState();if(save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('All data reset.');}
+  state=defaultState();if(await save()){selectedDay=0;mergeMode=false;selectedCells=[];renderTimetable();renderManage();notify('All data reset.');}
 };
 onAuthStateChanged(firebaseAuth, user => {
   currentAuthUser = user || null;
   isAdmin = !!user && ADMIN_UIDS.has(user.uid);
-  if (isAdmin) setCloudStatus('Admin signed in · checking shared data…', 'pending');
-  else if (user) setCloudStatus('This account is not the configured admin', 'error');
+  cloudState.auth = {
+    initialized: true,
+    user: currentAuthUser,
+    role: !user ? 'anonymous' : isAdmin ? 'admin' : 'unauthorized'
+  };
+  renderCloudStatus();
   updateAccessUI();
-  if (isAdmin && cloudStatusKnown && !cloudHasData) initializeCloudFromLocal();
-  if (!isAdmin && !user) setCloudStatus(cloudStatusKnown ? (cloudHasData ? 'Live · View only' : 'Waiting for admin setup') : 'Connecting to shared timetable…', 'pending');
+  if (isAdmin && cloudState.database.initialized && cloudState.database.connected && !cloudState.database.hasData && !cloudState.database.error) initializeCloudFromLocal();
 });
 
 onValue(sharedScheduleRef, snapshot => {
   const initialSnapshot = firstCloudSnapshot;
   firstCloudSnapshot = false;
-  cloudStatusKnown = true;
-  cloudHasData = snapshot.exists();
-  if (cloudHasData) {
+  cloudState.database = {
+    initialized: true,
+    connected: true,
+    hasData: snapshot.exists(),
+    error: null
+  };
+  if (snapshot.exists()) {
     const result = validateAndNormalize(snapshot.val());
     if (!result.ok) {
-      setCloudStatus('Invalid shared data', 'error');
+      cloudState.database.error = 'invalid-data';
+      renderCloudStatus();
       setStorageWarning('The shared Firebase schedule failed validation. Do not overwrite it. Export or inspect a known-good backup before proceeding.');
       updateAccessUI();
       return;
     }
     const previous = JSON.stringify(state);
+    const rawCloudSnapshot = snapshot.val();
     state = result.state;
+    // Keep the exact raw Firebase value as the compare-and-set baseline.
+    // Validation may normalize legacy v1 records or ignore harmless extra fields.
+    lastCloudSnapshot = JSON.parse(JSON.stringify(rawCloudSnapshot));
+    lastConfirmedLocalSnapshot = JSON.parse(JSON.stringify(result.state));
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) {}
     setStorageWarning('');
-    setCloudStatus(canEdit() ? 'Cloud connected · Admin' : 'Live · View only', 'success');
+    renderCloudStatus();
     renderTimetable();
     if (canEdit()) renderManage();
     if (!initialSnapshot && previous !== JSON.stringify(state)) notify('Shared timetable updated from another device.');
   } else {
-    setCloudStatus(isAdmin ? 'Preparing shared timetable…' : 'Waiting for admin to publish timetable', 'pending');
+    lastCloudSnapshot = null;
+    renderCloudStatus();
     if (isAdmin) initializeCloudFromLocal();
   }
   updateAccessUI();
 }, error => {
-  cloudStatusKnown = false;
-  setCloudStatus('Database permission error', 'error');
+  cloudState.database = {
+    initialized: true,
+    connected: false,
+    hasData: cloudState.database.hasData,
+    error
+  };
+  renderCloudStatus();
   setStorageWarning('Firebase could not read the shared timetable. Check the Realtime Database Rules. Public read access is needed for view-only faculty devices.');
   updateAccessUI();
 });
@@ -919,7 +928,7 @@ window.addEventListener('storage',event=>{
 });
 renderTimetable();
 if(startupWarning){setStorageWarning(startupWarning);notify(startupWarning);}
-setCloudStatus('Connecting to shared timetable…', 'pending');
+renderCloudStatus();
 })();
 
 </script>

@@ -1,0 +1,9 @@
+{
+  "name": "dda-faculty-scheduler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check js/domain/schedule-metrics.js && node --check js/ui/timetable-context.js && node --check js/ui/header-context.js && node --check js/config.js && node --check js/core/constants.js && node --check js/core/utils.js && node --check js/core/validation.js && node --check js/domain/schedule.js && node --check js/features/copy-planner.js && node --check js/services/firebase.js && node --check js/services/schedule-storage.js && node --check js/ui/feedback.js && node --check js/core/cloud-status.js && node --check js/ui/timetable-renderer.js"
+  }
+}
