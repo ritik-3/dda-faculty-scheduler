@@ -519,6 +519,12 @@ function renderTimetable() {
     slot.addEventListener('dragover',event=>{if(!canEdit())return;event.preventDefault();slot.classList.add('drag-over');});
     slot.addEventListener('dragleave',()=>slot.classList.remove('drag-over'));
     slot.addEventListener('drop',event=>{if(!canEdit())return;event.preventDefault();slot.classList.remove('drag-over');const id=event.dataTransfer.getData('text/plain')||draggedFacultyId;if(id)assignFaculty(slot.dataset.bid,Number(slot.dataset.time),id);});
+    if(slot.classList.contains('assigned')){
+      slot.addEventListener('keydown',event=>{
+        if(event.target.closest('.remove'))return;
+        if(event.key==='Enter'||event.key===' '){event.preventDefault();slot.click();}
+      });
+    }
     slot.addEventListener('click',event=>{
       if(!canEdit()){notify('View-only mode · ask the DDA admin to make changes.');return;}
       if(event.target.closest('.remove'))return;
