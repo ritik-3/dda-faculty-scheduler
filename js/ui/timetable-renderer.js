@@ -37,7 +37,7 @@ export function renderTimetableMarkup({
   let html = `<table class="timetable ${compactMode ? 'compact' : ''}"><thead><tr><th>Batch</th>${times.map(time => `<th>${time.label}</th>`).join('')}</tr></thead><tbody>`;
   state.batches.forEach((batch, rowIndex) => {
     const metrics = buildBatchDaySummary(state, batch.id, day);
-    html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta"><b>${metrics.completePlacements}/2 complete</b><i>${metrics.incompletePlacements} incomplete · ${metrics.emptyRequiredPlacements} empty</i></span></td>`;
+    html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta">${metrics.completePlacements}/2</span></td>`;
     times.forEach((slot, time) => {
       if (skip.has(`${rowIndex}:${time}`)) return;
       const shared = sharedByStart.get(`${rowIndex}:${time}`);
