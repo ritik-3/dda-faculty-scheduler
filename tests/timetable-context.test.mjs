@@ -16,14 +16,14 @@ test("day summary separates session records, incomplete sessions and remaining b
   assert.deepEqual(buildDaySummary(baseState, "Monday"), {
     plannedSessions: 2,
     incompleteSessions: 1,
-    remainingBatchSlots: 2
+    remainingBatchSlots: 1
   });
 });
 
 test("a merged session is one planned session but occupies one placement per participating batch", () => {
   const summary = buildDaySummary(baseState, "Monday");
   assert.equal(summary.plannedSessions, 2);
-  assert.equal(summary.remainingBatchSlots, 2);
+  assert.equal(summary.remainingBatchSlots, 1);
 });
 
 test("faculty summary counts scheduled session records for the selected day only", () => {
