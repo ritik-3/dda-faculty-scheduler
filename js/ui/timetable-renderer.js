@@ -6,7 +6,7 @@ import { esc as defaultEscape } from "../core/utils.js";
  */
 export function renderTimetableMarkup({
   state, day, times, selectedCells = [], compactMode = false, mergeMode = false,
-  canEdit = () => false, getDayCounts, sessionFor, faculty, subject,
+  canEdit = () => false, sessionFor, faculty, subject,
   facultyPalette, escape = defaultEscape
 }) {
   if (!state.batches.length) {
@@ -34,7 +34,13 @@ export function renderTimetableMarkup({
   }
 
   let html = `<table class="timetable ${compactMode ? 'compact' : ''}"><thead><tr><th>Batch</th>${times.map(time => `<th>${time.label}</th>`).join('')}</tr></thead><tbody>`;
-  const dailyCounts = getDayCounts(day);
+  // Count each session against every participating batch, including merged sessions.
+  const dailyCounts = new Map(state.batches.map(batch => [batch.id, 0]));
+  state.sessions
+    .filter(session => session.day === day)
+    .forEach(session => (session.batchIds || []).forEach(batchId => {
+      if (dailyCounts.has(batchId)) dailyCounts.set(batchId, dailyCounts.get(batchId) + 1);
+    }));
 
   state.batches.forEach((batch, rowIndex) => {
     const count = dailyCounts.get(batch.id) || 0;
