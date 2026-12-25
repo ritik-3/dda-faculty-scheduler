@@ -66,9 +66,9 @@ test("counts each scheduled session for every participating batch", () => {
     {id:"other-day",day:DAYS[1],time:1,facultyId:"f1",subjectId:"sub1",batchIds:["b1"]}
   ]});
   const html=renderTimetableMarkup(args);
-  assert.match(html, /Batch &lt;One&gt;<span class="batch-meta">1\/2 classes<\/span>/);
-  assert.match(html, /Batch Two<span class="batch-meta">1\/2 classes<\/span>/);
-  assert.match(html, /Batch Three<span class="batch-meta">1\/2 classes<\/span>/);
+  assert.match(html, /Batch &lt;One&gt;<span class="batch-meta"><b>1\/2 complete<\/b><i>0 incomplete · 1 empty<\/i><\/span>/);
+  assert.match(html, /Batch Two<span class="batch-meta"><b>1\/2 complete<\/b><i>0 incomplete · 1 empty<\/i><\/span>/);
+  assert.match(html, /Batch Three<span class="batch-meta"><b>1\/2 complete<\/b><i>0 incomplete · 1 empty<\/i><\/span>/);
 });
 
 test("renders empty slots as keyboard-operable buttons with contextual accessible names", () => {
