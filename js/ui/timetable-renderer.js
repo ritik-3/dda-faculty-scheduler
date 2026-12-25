@@ -35,16 +35,7 @@ export function renderTimetableMarkup({
   }
 
   let html = `<table class="timetable ${compactMode ? 'compact' : ''}"><thead><tr><th>Batch</th>${times.map(time => `<th>${time.label}</th>`).join('')}</tr></thead><tbody>`;
-  // Count each session against every participating batch, including merged sessions.
-  const dailyCounts = new Map(state.batches.map(batch => [batch.id, 0]));
-  state.sessions
-    .filter(session => session.day === day)
-    .forEach(session => (session.batchIds || []).forEach(batchId => {
-      if (dailyCounts.has(batchId)) dailyCounts.set(batchId, dailyCounts.get(batchId) + 1);
-    }));
-
   state.batches.forEach((batch, rowIndex) => {
-    const count = dailyCounts.get(batch.id) || 0;
     const metrics = buildBatchDaySummary(state, batch.id, day);
     html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta"><b>${metrics.completePlacements}/2 complete</b><i>${metrics.incompletePlacements} incomplete · ${metrics.emptyRequiredPlacements} empty</i></span></td>`;
     times.forEach((slot, time) => {
