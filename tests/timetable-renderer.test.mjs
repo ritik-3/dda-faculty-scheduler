@@ -37,7 +37,7 @@ test("merges adjacent batches into one row-spanning timetable cell", () => {
   const html=renderTimetableMarkup(args);
   assert.match(html, /rowspan="2"/);
   assert.equal((html.match(/data-sid="shared"/g)||[]).length,1);
-  assert.match(html, /Shared · 2 batches/);
+  assert.match(html, /Shared class · 2 batches/);
 });
 
 test("keeps non-adjacent merged batches as separate linked-style cells", () => {
@@ -88,4 +88,23 @@ test("labels missing faculty and subject explicitly on incomplete sessions", () 
   const html=renderTimetableMarkup(args);
   assert.match(html, /Faculty not assigned/);
   assert.match(html, /Subject not selected/);
+});
+
+test("shared sessions retain faculty identity colours and name all participants", () => {
+  const args=setup({sessions:[{id:"shared",day:DAYS[0],time:2,facultyId:"f1",subjectId:"sub1",batchIds:["b1","b2"]}]});
+  const html=renderTimetableMarkup(args);
+  assert.match(html, /class="slot assigned shared-session/);
+  assert.match(html, /--slot-bg:#eee;--slot-ink:#111/);
+  assert.match(html, /Shared class · 2 batches/);
+  assert.match(html, /Batch &lt;One&gt; \+ Batch Two/);
+  assert.match(html, /shared across Batch &lt;One&gt; \+ Batch Two/);
+});
+
+test("non-adjacent shared cards both expose the same shared identity and participants", () => {
+  const args=setup({sessions:[{id:"shared",day:DAYS[0],time:2,facultyId:"f1",subjectId:"sub1",batchIds:["b1","b3"]}]});
+  const html=renderTimetableMarkup(args);
+  assert.equal((html.match(/class="slot assigned shared-session/g)||[]).length,2);
+  assert.equal((html.match(/Shared class · 2 batches/g)||[]).length,2);
+  assert.equal((html.match(/Batch &lt;One&gt; \+ Batch Three/g)||[]).length,2);
+  assert.equal((html.match(/data-sid="shared"/g)||[]).length,2);
 });
