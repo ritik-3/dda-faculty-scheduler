@@ -71,7 +71,7 @@ export function renderTimetableMarkup({
           ${canEdit() ? `<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${escape(session.id)}">×</button>` : ''}</div></td>`;
       } else {
         const actionLabel = canEdit() ? `Add class to ${batch.name} at ${slot.label}` : `Empty time slot: ${batch.name} at ${slot.label}`;
-        html += `<td><button type="button" class="slot empty ${selected ? 'drag-over' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" title="${actionLabel}" aria-label="${actionLabel}"><span class="slot-add-affordance" aria-hidden="true">${mergeMode ? 'Select' : '+'}</span></button></td>`;
+        html += `<td><button type="button" class="slot empty ${selected ? 'drag-over' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" title="${escape(actionLabel)}" aria-label="${escape(actionLabel)}"><span class="slot-add-affordance" aria-hidden="true">${mergeMode ? 'Select' : '+'}</span></button></td>`;
       }
     });
     html += '</tr>';
