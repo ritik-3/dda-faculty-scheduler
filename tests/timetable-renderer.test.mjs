@@ -105,6 +105,6 @@ test("non-adjacent shared cards both expose the same shared identity and partici
   const html=renderTimetableMarkup(args);
   assert.equal((html.match(/class="slot assigned shared-session/g)||[]).length,2);
   assert.equal((html.match(/Shared class · 2 batches/g)||[]).length,2);
-  assert.equal((html.match(/<span class="shared-participants">Batch &lt;One&gt; \\+ Batch Three<\\/span>/g)||[]).length,2);
+  assert.equal(html.split('<span class="shared-participants">Batch &lt;One&gt; + Batch Three</span>').length-1,2);
   assert.equal((html.match(/data-sid="shared"/g)||[]).length,2);
 });
