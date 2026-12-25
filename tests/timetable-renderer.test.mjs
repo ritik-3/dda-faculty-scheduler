@@ -6,6 +6,8 @@ import { DAYS, TIMES } from "../js/core/constants.js";
 function setup(overrides = {}) {
   const state = {
     batches: [{id:"b1",name:"Batch <One>"},{id:"b2",name:"Batch Two"},{id:"b3",name:"Batch Three"}],
+    faculty: [{id:"f1",name:"Teacher & Co",subjectIds:["sub1"]}],
+    subjects: [{id:"sub1",name:"Analytics"}],
     sessions: [],
     ...overrides
   };
