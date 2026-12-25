@@ -31,10 +31,8 @@
           <strong>Faculty</strong>
           <button class="add-faculty-btn admin-only" id="addFacultyBtn" type="button" aria-label="Add faculty" title="Add faculty" hidden>+</button>
         </div>
-        <p class="faculty-hint">Drag a faculty onto a slot</p>
-        <div class="faculty-panel">
-          <div class="faculty-list" id="facultyTiles"></div>
-        </div>
+        <p class="faculty-hint" id="facultyHint">View-only access · sign in to assign faculty</p>
+        <div class="faculty-list" id="facultyTiles"></div>
       </aside>
       <section class="timetable-main" aria-label="Weekly timetable">
         <div class="toolbar">
@@ -94,6 +92,7 @@ import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
 import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
 import { buildDayMetrics } from "./js/domain/schedule-metrics.js";
+import { getAccountInitial } from "./js/ui/header-context.js";
 
 (() => {
 'use strict';
@@ -126,8 +125,17 @@ function renderCloudStatus() {
 function updateAccessUI() {
   const editable = canEdit();
   document.querySelectorAll('.admin-only').forEach(node => { node.hidden = !editable; });
-  $('adminAuthBtn').setAttribute('aria-label', currentAuthUser ? 'Sign out' : 'Admin sign in');
-  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || 'Sign out of admin account') : currentAuthUser ? 'Sign out of this unauthorized account' : 'Sign in with the DDA admin account';
+  $('adminAuthBtn').querySelector('span').textContent = getAccountInitial(currentAuthUser);
+  const authAction = !currentAuthUser
+    ? 'Sign in with the DDA admin account'
+    : isAdmin
+      ? 'Sign out of admin account'
+      : 'Sign out of this unauthorized account';
+  $('adminAuthBtn').setAttribute('aria-label', authAction);
+  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || authAction) : authAction;
+  $('facultyHint').textContent = editable
+    ? 'Drag a faculty onto a slot'
+    : 'View-only access · sign in to assign faculty';
   if (!editable && !$('view-manage').hidden) switchView('timetable');
   $('syncNote').textContent = editable
     ? 'Admin mode · changes sync automatically to all connected devices'
@@ -413,10 +421,10 @@ function renderSummary() {
   const metrics = buildDayMetrics(state, DAYS[selectedDay]);
   $('summary').setAttribute('aria-label', `${DAYS[selectedDay]} schedule summary`);
   $('summary').innerHTML = `
-    <div class="stat stat-sessions"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v4m10-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/></svg></span><span class="stat-value">${metrics.plannedSessions}</span><span class="stat-label">Sessions</span></div>
-    <div class="stat stat-complete"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-9"/></svg></span><span class="stat-value">${metrics.completePlacements}<small>/${metrics.requiredPlacements}</small></span><span class="stat-label">Complete</span></div>
-    <div class="stat stat-incomplete ${metrics.incompletePlacements?'has-incomplete':''}"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 4.7 2.8 18a1.5 1.5 0 0 0 1.3 2.2h15.8a1.5 1.5 0 0 0 1.3-2.2l-7.5-13.3a2 2 0 0 0-3.4 0Z"/></svg></span><span class="stat-value">${metrics.incompletePlacements}</span><span class="stat-label">Incomplete</span></div>
-    <div class="stat stat-empty"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></span><span class="stat-value">${metrics.emptyRequiredPlacements}</span><span class="stat-label">Empty</span></div>`;
+    <div class="stat stat-sessions" role="group" aria-label="${metrics.plannedSessions} sessions. Session records; a shared session counts once."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v4m10-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z"/></svg></span><span class="stat-value">${metrics.plannedSessions}</span><span class="stat-label">Sessions</span></div>
+    <div class="stat stat-complete" role="group" aria-label="${metrics.completePlacements} of ${metrics.requiredPlacements} placements complete. Shared sessions count once for each participating batch."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-9"/></svg></span><span class="stat-value">${metrics.completePlacements}<small>/${metrics.requiredPlacements}</small></span><span class="stat-label">Complete</span></div>
+    <div class="stat stat-incomplete ${metrics.incompletePlacements?'has-incomplete':''}" role="group" aria-label="${metrics.incompletePlacements} incomplete occupied placements missing faculty or subject details."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 3h.01M10.3 4.7 2.8 18a1.5 1.5 0 0 0 1.3 2.2h15.8a1.5 1.5 0 0 0 1.3-2.2l-7.5-13.3a2 2 0 0 0-3.4 0Z"/></svg></span><span class="stat-value">${metrics.incompletePlacements}</span><span class="stat-label">Incomplete</span></div>
+    <div class="stat stat-empty" role="group" aria-label="${metrics.emptyRequiredPlacements} required placements remaining to reach two classes per batch."><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></span><span class="stat-value">${metrics.emptyRequiredPlacements}</span><span class="stat-label">Empty</span></div>`;
 }
 function renderFacultyTiles() {
   const host = $('facultyTiles');
@@ -519,13 +527,13 @@ function renderTimetable() {
     slot.addEventListener('drop',event=>{if(!canEdit())return;event.preventDefault();slot.classList.remove('drag-over');const id=event.dataTransfer.getData('text/plain')||draggedFacultyId;if(id)assignFaculty(slot.dataset.bid,Number(slot.dataset.time),id);});
     if(slot.classList.contains('assigned')){
       slot.addEventListener('keydown',event=>{
-        if(event.target.closest('.remove'))return;
+        if(event.target.closest('.slot-actions'))return;
         if(event.key==='Enter'||event.key===' '){event.preventDefault();slot.click();}
       });
     }
     slot.addEventListener('click',event=>{
       if(!canEdit()){notify('View-only mode · ask the DDA admin to make changes.');return;}
-      if(event.target.closest('.remove'))return;
+      if(event.target.closest('.slot-actions'))return;
       const batchId=slot.dataset.bid,time=Number(slot.dataset.time);
       if(mergeMode){toggleMergeCell(batchId,time);return;}
       const session=slot.dataset.sid?state.sessions.find(s=>s.id===slot.dataset.sid):null;

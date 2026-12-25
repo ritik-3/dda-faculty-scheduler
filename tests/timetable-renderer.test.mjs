@@ -26,12 +26,21 @@ test("renders an escaped empty timetable state when there are no batches", () =>
   assert.match(renderTimetableMarkup(args), /No batches added/);
 });
 
+test("provides accessible table headers and a caption for screen readers", () => {
+  const html=renderTimetableMarkup(setup());
+  assert.match(html, /<caption class="sr-only">Monday weekly timetable<\/caption>/);
+  assert.match(html, /<th scope="col">Batch<\/th>/);
+  assert.match(html, /<th scope="col">11 AM–12 PM<\/th>/);
+  assert.match(html, /<th scope="row" class="batch-name"/);
+});
+
 test("renders assigned sessions with escaped labels and remove action for admins", () => {
   const args=setup({sessions:[{id:"s1",day:DAYS[0],time:0,facultyId:"f1",subjectId:"sub1",batchIds:["b1"]}]});
   const html=renderTimetableMarkup(args);
   assert.match(html, /Batch &lt;One&gt;/);
   assert.match(html, /Teacher &amp; Co/);
   assert.match(html, /data-remove="s1"/);
+  assert.match(html, /<details class="slot-actions">/);
 });
 
 test("merges adjacent batches into one row-spanning timetable cell", () => {
@@ -66,9 +75,17 @@ test("counts each scheduled session for every participating batch", () => {
     {id:"other-day",day:DAYS[1],time:1,facultyId:"f1",subjectId:"sub1",batchIds:["b1"]}
   ]});
   const html=renderTimetableMarkup(args);
-  assert.match(html, /Batch &lt;One&gt;<span class="batch-meta">1\/2<\/span>/);
-  assert.match(html, /Batch Two<span class="batch-meta">1\/2<\/span>/);
-  assert.match(html, /Batch Three<span class="batch-meta">1\/2<\/span>/);
+  assert.match(html, /Batch &lt;One&gt;<span class="batch-meta"><span>1\/2<\/span>/);
+  assert.match(html, /Batch Two<span class="batch-meta"><span>1\/2<\/span>/);
+  assert.match(html, /Batch Three<span class="batch-meta"><span>1\/2<\/span>/);
+});
+
+test("marks batches with incomplete or empty required placements", () => {
+  const args=setup({sessions:[{id:"incomplete",day:DAYS[0],time:0,facultyId:null,subjectId:"sub1",batchIds:["b1"]}]});
+  const html=renderTimetableMarkup(args);
+  assert.match(html, /Batch &lt;One&gt;: 0 of 2 placements complete\. 1 incomplete placement · 1 empty required placement\./);
+  assert.match(html, /class="batch-issue"/);
+  assert.match(html, /title="2 empty required placements"/);
 });
 
 test("renders empty slots as keyboard-operable buttons with contextual accessible names", () => {

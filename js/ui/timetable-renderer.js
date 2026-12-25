@@ -34,10 +34,19 @@ export function renderTimetableMarkup({
       });
   }
 
-  let html = `<table class="timetable ${compactMode ? 'compact' : ''}"><thead><tr><th>Batch</th>${times.map(time => `<th>${time.label}</th>`).join('')}</tr></thead><tbody>`;
+  let html = `<table class="timetable ${compactMode ? 'compact' : ''}"><caption class="sr-only">${escape(day)} weekly timetable</caption><thead><tr><th scope="col">Batch</th>${times.map(time => `<th scope="col">${escape(time.label)}</th>`).join('')}</tr></thead><tbody>`;
   state.batches.forEach((batch, rowIndex) => {
     const metrics = buildBatchDaySummary(state, batch.id, day);
-    html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta">${metrics.completePlacements}/2</span></td>`;
+    const issueParts = [];
+    if (metrics.incompletePlacements) {
+      issueParts.push(`${metrics.incompletePlacements} incomplete ${metrics.incompletePlacements === 1 ? 'placement' : 'placements'}`);
+    }
+    if (metrics.emptyRequiredPlacements) {
+      issueParts.push(`${metrics.emptyRequiredPlacements} empty ${metrics.emptyRequiredPlacements === 1 ? 'required placement' : 'required placements'}`);
+    }
+    const issueLabel = issueParts.join(' · ');
+    const batchLabel = `${batch.name}: ${metrics.completePlacements} of 2 placements complete${issueLabel ? `. ${issueLabel}.` : ''}`;
+    html += `<tr><th scope="row" class="batch-name" aria-label="${escape(batchLabel)}">${escape(batch.name)}<span class="batch-meta"><span>${metrics.completePlacements}/2</span>${issueLabel ? `<span class="batch-issue" title="${escape(issueLabel)}" aria-hidden="true">!</span>` : ''}</span></th>`;
     times.forEach((slot, time) => {
       if (skip.has(`${rowIndex}:${time}`)) return;
       const shared = sharedByStart.get(`${rowIndex}:${time}`);
@@ -64,7 +73,7 @@ export function renderTimetableMarkup({
           ${!session.facultyId ? '<span class="slot-missing">Faculty not assigned</span>' : ''}
           ${!session.subjectId ? '<span class="slot-missing">Subject not selected</span>' : ''}
           ${merged ? `<span class="merged">Shared class · ${session.batchIds.length} batches</span><span class="shared-participants">${escape(sharedLabel)}</span>` : ''}
-          ${canEdit() ? `<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${escape(session.id)}">×</button>` : ''}</div></td>`;
+          ${canEdit() ? `<details class="slot-actions"><summary title="More class actions" aria-label="More actions for ${escape(batch.name)} at ${escape(slot.label)}"><span aria-hidden="true">⋯</span></summary><div class="slot-actions-menu"><button type="button" class="remove" data-remove="${escape(session.id)}">Remove class</button></div></details>` : ''}</div></td>`;
       } else {
         const actionLabel = canEdit() ? `Add class to ${batch.name} at ${slot.label}` : `Empty time slot: ${batch.name} at ${slot.label}`;
         html += `<td><button type="button" class="slot empty ${selected ? 'drag-over' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" title="${escape(actionLabel)}" aria-label="${escape(actionLabel)}"><span class="slot-add-affordance" aria-hidden="true">${mergeMode ? 'Select' : '+'}</span></button></td>`;

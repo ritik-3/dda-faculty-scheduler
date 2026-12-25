@@ -179,7 +179,6 @@ button { color: inherit; cursor: pointer; }
 }
 .add-faculty-btn:hover { border-color: #805cff; background: #29213f; color: #fff; }
 .faculty-hint { margin: 8px 0 13px; color: var(--muted); font-size: 11px; }
-.faculty-panel { min-width: 0; }
 .faculty-list { display: flex; flex-direction: column; gap: 7px; }
 .faculty-tile {
   position: relative;
@@ -259,14 +258,14 @@ button { color: inherit; cursor: pointer; }
 .copy-days-btn { min-height: 36px; display: inline-flex; align-items: center; gap: 9px; padding: 0 14px; }
 .copy-days-btn span { font-size: 17px; line-height: 1; }
 
-.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 17px 0 20px; }
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
 .stat {
   min-width: 0;
-  min-height: 65px;
+  min-height: 54px;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 11px 14px;
+  gap: 9px;
+  padding: 8px 12px;
   border: 1px solid #262b38;
   border-radius: 12px;
   background: linear-gradient(120deg, #171a24, #151821);
@@ -305,7 +304,7 @@ button { color: inherit; cursor: pointer; }
   border-collapse: separate;
   border-spacing: 4px;
 }
-.timetable thead { position: sticky; top: 0; z-index: 8; }
+.timetable thead th { position: sticky; top: 0; z-index: 8; }
 .timetable th {
   position: relative;
   padding: 11px 4px;
@@ -336,7 +335,7 @@ button { color: inherit; cursor: pointer; }
   background: #151821;
   vertical-align: top;
 }
-.timetable td.batch-name {
+.timetable th.batch-name {
   position: sticky;
   left: 0;
   z-index: 4;
@@ -349,7 +348,18 @@ button { color: inherit; cursor: pointer; }
   font-weight: 750;
   vertical-align: middle;
 }
-.batch-meta { display: block; margin-top: 3px; color: var(--green); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.batch-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: var(--green); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.batch-issue {
+  width: 15px;
+  height: 15px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #4a391a;
+  color: #ffda7c;
+  font-size: 10px;
+  line-height: 1;
+}
 .slot {
   position: relative;
   width: 100%;
@@ -387,33 +397,68 @@ button { color: inherit; cursor: pointer; }
 .slot .subject { max-width: 100%; overflow: hidden; font-size: 11px; line-height: 1.25; opacity: .88; text-overflow: ellipsis; white-space: nowrap; }
 .slot .merged { max-width: 100%; color: inherit; font-size: 9px; font-weight: 750; line-height: 1.2; opacity: .82; }
 .slot .shared-participants { max-width: 100%; overflow-wrap: anywhere; color: inherit; font-size: 9px; line-height: 1.2; opacity: .82; }
-.slot .remove {
+.slot-actions {
   position: absolute;
   top: 3px;
   right: 3px;
-  width: 21px;
-  height: 21px;
-  display: none;
-  border: 1px solid #ffffff33;
-  border-radius: 6px;
-  background: #0c0d13cc;
-  color: #fff;
-  font-size: 15px;
-  line-height: 17px;
+  z-index: 8;
+  opacity: 0;
 }
-.slot:hover .remove, .slot:focus-within .remove { display: block; }
+.slot:hover .slot-actions, .slot:focus-within .slot-actions, .slot-actions[open] { opacity: 1; }
+.slot-actions > summary {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff33;
+  border-radius: 7px;
+  background: #0c0d13dd;
+  color: #fff;
+  cursor: pointer;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1;
+  list-style: none;
+}
+.slot-actions > summary::-webkit-details-marker { display: none; }
+.slot-actions > summary::marker { content: ""; }
+.slot-actions-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 118px;
+  padding: 4px;
+  border: 1px solid #363b49;
+  border-radius: 8px;
+  background: #171a24;
+  box-shadow: 0 8px 24px #0008;
+}
+.slot .remove {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #ff9aa1;
+  cursor: pointer;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+}
+.slot .remove:hover { background: #38232d; }
 .slot-missing { display: inline-flex; align-self: flex-start; padding: 2px 5px; border-radius: 4px; background: #4a391a; color: #ffe2a0; font-size: 9px; font-weight: 700; }
 .slot.drag-over { outline: 2px solid #aa8cff; outline-offset: 1px; }
 .slot.selected { outline: 2px solid var(--violet); outline-offset: 2px; }
 .slot.assigned[role="button"]:focus-visible { z-index: 2; outline: 3px solid #b296ff; outline-offset: 2px; }
-.slot .remove:focus-visible { display: block; outline: 2px solid #b296ff; outline-offset: 2px; }
+.slot-actions > summary:focus-visible, .slot .remove:focus-visible { outline: 2px solid #b296ff; outline-offset: 2px; }
 .slot.assigned.shared-session { border: 1px solid #ffffff35; box-shadow: inset 3px 0 #ffffff66; }
 .timetable.compact td { height: 50px; padding: 2px; }
 .timetable.compact .slot { min-height: 42px; padding: 4px; gap: 2px; }
 .timetable.compact .slot .teacher { font-size: 10px; }
 .timetable.compact .slot .subject { font-size: 9px; }
 .timetable.compact .slot .merged, .timetable.compact .slot .shared-participants { font-size: 8px; }
-.timetable.compact td.batch-name { font-size: 11px; }
+.timetable.compact th.batch-name { font-size: 11px; }
 .timetable.compact .batch-meta { font-size: 10px; }
 
 .panel {
@@ -516,7 +561,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .top-actions { margin-left: 0; }
   .scheduler-layout { grid-template-columns: 205px minmax(0, 1fr); gap: 13px; }
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat { min-height: 58px; }
+  .stat { min-height: 50px; }
 }
 @media (max-width: 700px) {
   .topbar { min-height: 0; padding: 12px 14px 8px; }
@@ -543,8 +588,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .day-pills button { min-width: 35px; min-height: 34px; padding: 0 7px; }
   .toolbar-divider { margin: 0 2px; }
   .copy-days-btn { min-height: 34px; padding: 0 9px; font-size: 11px; white-space: nowrap; }
-  .summary { gap: 6px; margin: 12px 0 12px; }
-  .stat { min-height: 52px; gap: 7px; padding: 8px; }
+  .summary { gap: 6px; margin: 8px 0 10px; }
+  .stat { min-height: 46px; gap: 7px; padding: 7px 8px; }
   .stat-icon { width: 19px; height: 19px; }
   .stat-icon svg { width: 19px; height: 19px; }
   .stat-value { font-size: 14px; }
@@ -552,7 +597,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .grid-wrap { max-height: calc(100vh - 340px); }
   .timetable { min-width: 850px; border-spacing: 3px; }
   .timetable th { padding: 9px 3px; font-size: 10px; }
-  .timetable th:first-child, .timetable td.batch-name { width: 82px; }
+  .timetable th:first-child, .timetable th.batch-name { width: 82px; }
   .timetable td { height: 60px; padding: 2px; }
   .slot { min-height: 52px; padding: 5px; }
   .slot .teacher { font-size: 10px; }
@@ -563,7 +608,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .cloud-status { max-width: 125px; }
   .day-pills button { min-width: 31px; font-size: 11px; }
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat { min-height: 46px; }
+  .stat { min-height: 42px; }
   .stat-label { font-size: 10px; }
   .settings-grid, .form-grid { grid-template-columns: 1fr; }
   .field.full { grid-column: auto; }
@@ -575,7 +620,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 @media (hover: none) {
   .slot.empty .slot-add-affordance { opacity: .8; transform: none; }
-  .slot .remove { display: block; }
+  .slot-actions { opacity: .72; }
+  .slot-actions:focus-within, .slot-actions[open] { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
