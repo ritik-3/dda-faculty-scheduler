@@ -1,4 +1,5 @@
 import { esc as defaultEscape } from "../core/utils.js";
+import { buildBatchDaySummary } from "../domain/schedule-metrics.js";
 
 /**
  * Build timetable markup without touching the DOM. Event wiring remains in the app
@@ -44,7 +45,8 @@ export function renderTimetableMarkup({
 
   state.batches.forEach((batch, rowIndex) => {
     const count = dailyCounts.get(batch.id) || 0;
-    html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta">${count}/2 classes</span></td>`;
+    const metrics = buildBatchDaySummary(state, batch.id, day);
+    html += `<tr><td class="batch-name">${escape(batch.name)}<span class="batch-meta"><b>${metrics.completePlacements}/2 complete</b><i>${metrics.incompletePlacements} incomplete · ${metrics.emptyRequiredPlacements} empty</i></span></td>`;
     times.forEach((slot, time) => {
       if (skip.has(`${rowIndex}:${time}`)) return;
       const shared = sharedByStart.get(`${rowIndex}:${time}`);
