@@ -363,7 +363,7 @@ body.access-pending #mergeModeBtn[hidden] { display: inline-block !important; vi
 .timetable th.batch-name {
   position: sticky;
   left: 0;
-  z-index: 4;
+  z-index: 12;
   width: 98px;
   border: 1px solid #1e222d;
   background: #0f1118;
