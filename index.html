@@ -89,7 +89,7 @@ import { createUiFeedback } from "./js/ui/feedback.js";
 import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
 import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
-import { buildDaySummary, buildFacultyDaySummary } from "./js/ui/timetable-context.js";
+import { buildFacultyDaySummary } from "./js/ui/timetable-context.js";
 import { buildDayMetrics } from "./js/domain/schedule-metrics.js";
 
 (() => {
@@ -696,7 +696,7 @@ function renderManage(){
   const host=$('manageContent'),items=state[manageTab];
   const labels={faculty:'Faculty',batches:'Batches',subjects:'Subjects'};
   const label=labels[manageTab];
-  host.innerHTML=`<div class="manage-head"><div><h3>${label}</h3><small style="color:var(--muted)">${items.length} ${label.toLowerCase()} added</small></div><button type="button" class="btn primary" id="addManage">＋ Add ${manageTab==='batches'?'batch':manageTab==='subjects'?'subject':'faculty'}</button></div><div class="data-list" id="dataList"></div>`;
+  host.innerHTML=`<div class="manage-head"><div><span class="eyebrow">ACADEMY DIRECTORY</span><h3>${label}</h3><small class="manage-count">${items.length} ${label.toLowerCase()} added</small></div><button type="button" class="btn primary" id="addManage">＋ Add ${manageTab==='batches'?'batch':manageTab==='subjects'?'subject':'faculty'}</button></div><div class="data-list" id="dataList"></div>`;
   $('addManage').onclick=()=>openEntityForm(manageTab);
   const list=$('dataList');
   if(!items.length){list.innerHTML=`<div class="empty-state"><strong>No ${label.toLowerCase()} added yet</strong>Use the button above to add your first ${manageTab==='batches'?'batch':manageTab==='subjects'?'subject':'faculty'}.</div>`;return;}
