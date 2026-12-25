@@ -89,6 +89,7 @@ import { createUiFeedback } from "./js/ui/feedback.js";
 import { renderTimetableMarkup } from "./js/ui/timetable-renderer.js";
 import { createCopyPlanner } from "./js/features/copy-planner.js";
 import { createCloudStatusState, resolveCloudStatus } from "./js/core/cloud-status.js";
+import { buildDaySummary, buildFacultyDaySummary } from "./js/ui/timetable-context.js";
 
 (() => {
 'use strict';
@@ -401,24 +402,16 @@ function switchView(view) {
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
 function renderDays() {
-  $('dayPills').innerHTML = DAYS.map((day,index)=>`<button type="button" data-day="${index}" class="${index===selectedDay?'active':''}">${day.slice(0,3)}</button>`).join('');
+  $('dayPills').innerHTML = DAYS.map((day,index)=>`<button type="button" data-day="${index}" class="${index===selectedDay?'active':''}" aria-label="${day}" aria-pressed="${index===selectedDay}" title="${day}">${day.slice(0,3)}</button>`).join('');
   $('dayPills').querySelectorAll('button').forEach(button=>button.onclick=()=>{selectedDay=Number(button.dataset.day);selectedCells=[];renderTimetable();});
 }
-function getDayCounts(day) {
-  const planned = new Map(state.batches.map(b=>[b.id,0]));
-  state.sessions.filter(s=>s.day===day).forEach(s=>s.batchIds.forEach(id=>planned.set(id,(planned.get(id)||0)+1)));
-  return planned;
-}
 function renderSummary() {
-  const day = DAYS[selectedDay];
-  const daySessions = state.sessions.filter(s=>s.day===day);
-  const unassigned = daySessions.filter(s=>!s.facultyId || !s.subjectId).length;
-  const counts = getDayCounts(day);
-  const pending = [...counts.values()].reduce((sum,count)=>sum+Math.max(0,2-count),0);
+  const summary = buildDaySummary(state, DAYS[selectedDay]);
+  $('summary').setAttribute('aria-label', `${DAYS[selectedDay]} schedule summary`);
   $('summary').innerHTML = `
-    <div class="stat"><strong>${daySessions.length}</strong><span>Planned class sessions</span></div>
-    <div class="stat"><strong>${unassigned}</strong><span>Need faculty or subject</span></div>
-    <div class="stat"><strong>${pending}</strong><span>Class slots still to add</span></div>`;
+    <div class="stat"><strong>${summary.plannedSessions}</strong><span>Planned sessions</span></div>
+    <div class="stat"><strong>${summary.incompleteSessions}</strong><span>Sessions needing details</span></div>
+    <div class="stat"><strong>${summary.remainingBatchSlots}</strong><span>Unscheduled batch slots</span></div>`;
 }
 function renderFacultyTiles() {
   const host = $('facultyTiles'), legend = $('facultyLegend');
@@ -429,13 +422,14 @@ function renderFacultyTiles() {
   }
   host.innerHTML = state.faculty.map(f=>{
     const palette = facultyPalette(f);
-    const assigned = state.sessions.filter(s=>s.day===DAYS[selectedDay] && s.facultyId===f.id).length;
-    const unavailable = (state.availability[f.id]?.[DAYS[selectedDay]]||[]).length;
-    const free = TIMES.length-unavailable-assigned;
-    const status = eligibleSubjects(f).length ? `${assigned} classes · ${Math.max(0,free)} free slots` : 'Add teaching subjects';
-    return `<div class="faculty-tile" draggable="${canEdit() && eligibleSubjects(f).length>0}" data-fid="${esc(f.id)}" style="--tile:${palette[2]}">
-      <div class="faculty-name">${esc(f.name)}</div><div class="faculty-subjects">${eligibleSubjects(f).map(id=>esc(subject(id).name)).join(' · ')||'No subjects selected'}</div>
-      <div class="faculty-status ${eligibleSubjects(f).length?'':'busy'}">${esc(status)}</div></div>`;
+    const details = buildFacultyDaySummary(state, f, DAYS[selectedDay]);
+    const subjectNames = eligibleSubjects(f).map(id=>subject(id)?.name).filter(Boolean);
+    const status = subjectNames.length
+      ? `${details.scheduledSessions} scheduled ${details.scheduledSessions===1?'session':'sessions'}`
+      : 'No teaching subjects assigned';
+    return `<div class="faculty-tile" draggable="${canEdit() && subjectNames.length>0}" data-fid="${esc(f.id)}" style="--tile:${palette[2]}" aria-label="${esc(f.name)} faculty tile">
+      <div class="faculty-name">${esc(f.name)}</div><div class="faculty-subjects">${subjectNames.map(name=>esc(name)).join(' · ')||'No subjects selected'}</div>
+      <div class="faculty-status ${subjectNames.length?'':'busy'}">${esc(status)}</div></div>`;
   }).join('');
   legend.innerHTML = state.faculty.map(f=>`<span title="${esc(f.name)}"><i style="background:${facultyPalette(f)[2]}"></i>${esc(f.name)}</span>`).join('');
   host.querySelectorAll('.faculty-tile[draggable="true"]').forEach(tile=>{
