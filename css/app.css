@@ -365,3 +365,33 @@ body{
   .slot.empty .slot-add-affordance{transition:none}
 }
 .timetable.compact .slot.empty{min-height:46px}
+
+
+/* Phase 4 — shared sessions keep faculty identity and explain their participants. */
+.slot.assigned.shared-session{
+  border:1px solid color-mix(in srgb,var(--slot-ink) 28%,transparent);
+  box-shadow:inset 3px 0 0 var(--slot-ink);
+}
+.slot .merged{
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  padding:2px 5px;
+  border-radius:4px;
+  background:color-mix(in srgb,var(--slot-ink) 10%,white);
+  color:var(--slot-ink);
+  font-size:9px;
+  font-weight:750;
+  line-height:1.25;
+}
+.slot .shared-participants{
+  display:block;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  color:var(--slot-ink);
+  font-size:9px;
+  line-height:1.25;
+  opacity:.82;
+}
+.timetable.compact .slot .shared-participants{font-size:8px}
