@@ -58,16 +58,19 @@ export function renderTimetableMarkup({
         const palette = facultyPalette(teacher);
         const incomplete = !session.facultyId || !session.subjectId;
         const merged = session.batchIds.length > 1;
-        const background = incomplete ? '#f0f1f5' : merged ? '#fff0c8' : palette[0];
-        const ink = incomplete ? '#646a7a' : merged ? '#795800' : palette[1];
+        const participantNames = session.batchIds.map(id => state.batches.find(item => item.id === id)?.name || 'Removed batch');
+        const sharedLabel = participantNames.join(' + ');
+        // Shared sessions retain the assigned faculty's identity colour.
+        const background = incomplete ? '#f0f1f5' : palette[0];
+        const ink = incomplete ? '#646a7a' : palette[1];
         const teacherName = teacher?.name || 'Unassigned';
         const subjectName = course?.name || 'Choose subject';
-        const accessibleLabel = `${batch.name}, ${slot.label}: ${teacherName}, ${subjectName}${merged ? `, shared across ${session.batchIds.length} batches` : ''}`;
-        html += `<td ${rowSpan > 1 ? `rowspan="${rowSpan}"` : ''}><div class="slot assigned ${selected ? 'selected' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" data-sid="${escape(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace" role="button" tabindex="0" aria-label="${escape(accessibleLabel)}">
+        const accessibleLabel = `${batch.name}, ${slot.label}: ${teacherName}, ${subjectName}${merged ? `, shared across ${sharedLabel}` : ''}`;
+        html += `<td ${rowSpan > 1 ? `rowspan="${rowSpan}"` : ''}><div class="slot assigned ${merged ? 'shared-session' : ''} ${selected ? 'selected' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" data-sid="${escape(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace" role="button" tabindex="0" aria-label="${escape(accessibleLabel)}">
           <span class="teacher">${escape(teacherName)}</span><span class="subject">${escape(subjectName)}</span>
           ${!session.facultyId ? '<span class="slot-missing">Faculty not assigned</span>' : ''}
           ${!session.subjectId ? '<span class="slot-missing">Subject not selected</span>' : ''}
-          ${merged ? `<span class="merged">Shared · ${session.batchIds.length} batches</span>` : ''}
+          ${merged ? `<span class="merged">Shared class · ${session.batchIds.length} batches</span><span class="shared-participants">${escape(sharedLabel)}</span>` : ''}
           ${canEdit() ? `<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${escape(session.id)}">×</button>` : ''}</div></td>`;
       } else {
         const actionLabel = canEdit() ? `Add class to ${batch.name} at ${slot.label}` : `Empty time slot: ${batch.name} at ${slot.label}`;
