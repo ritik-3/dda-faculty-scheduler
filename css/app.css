@@ -530,3 +530,6 @@ body{
 @media(prefers-reduced-motion:reduce){
   .data-row,.faculty-tile,.slot,.notice{transition:none}
 }
+
+/* Preserve native hidden-state behaviour for admin-only settings cards. */
+[hidden]{display:none!important}
