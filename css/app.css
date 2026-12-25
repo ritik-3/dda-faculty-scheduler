@@ -313,3 +313,55 @@ body{
   .day-pills button{min-width:36px;padding:7px 8px}
   .faculty-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Phase 3 — quieter empty slots and clearer accessible slot states. */
+.slot.empty{
+  appearance:none;
+  width:100%;
+  min-height:68px;
+  padding:5px;
+  font:inherit;
+  color:var(--muted);
+  background:#fafaff;
+  border:1px dashed #e7e6ef;
+}
+.slot.empty .slot-add-affordance{
+  opacity:0;
+  transform:scale(.92);
+  transition:opacity .14s ease,transform .14s ease;
+  color:var(--violet);
+  font-size:17px;
+  line-height:1;
+}
+.slot.empty:hover .slot-add-affordance,
+.slot.empty:focus-visible .slot-add-affordance,
+.slot.empty.drag-over .slot-add-affordance{opacity:1;transform:scale(1)}
+.slot.empty:hover,.slot.empty:focus-visible,.slot.empty.drag-over{
+  background:#f3f1ff;
+  border-color:#b7afff;
+  color:var(--violet);
+}
+.slot.assigned[role="button"]:focus-visible{
+  outline:3px solid #9b90f5;
+  outline-offset:2px;
+  z-index:2;
+}
+.slot-missing{
+  display:inline-flex;
+  align-self:flex-start;
+  padding:2px 5px;
+  border-radius:4px;
+  background:#fff2d6;
+  color:#795800;
+  font-size:9px;
+  font-weight:700;
+  line-height:1.25;
+}
+@media(hover:none){
+  .slot.empty .slot-add-affordance{opacity:.8;transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .slot.empty .slot-add-affordance{transition:none}
+}
+.timetable.compact .slot.empty{min-height:46px}
