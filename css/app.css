@@ -30,6 +30,11 @@ body {
 button, input, select { font: inherit; }
 button { color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
+body.access-pending #manageNav[hidden] { display: block !important; visibility: hidden; }
+body.access-pending #settingsNav[hidden] { display: block !important; visibility: hidden; }
+body.access-pending #addFacultyBtn[hidden] { display: grid !important; visibility: hidden; }
+body.access-pending #copyDaysBtn[hidden] { display: inline-flex !important; visibility: hidden; }
+body.access-pending #mergeModeBtn[hidden] { display: inline-block !important; visibility: hidden; }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -101,6 +106,13 @@ button { color: inherit; cursor: pointer; }
   background: linear-gradient(90deg, #a472ff, #6d3ff0);
   content: "";
 }
+@keyframes admin-nav-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.nav #manageNav:not([hidden]), .nav #settingsNav:not([hidden]) {
+  animation: admin-nav-fade-in .18s ease-out both;
+}
 .top-actions { display: flex; align-items: center; gap: 17px; margin-left: auto; }
 .cloud-status {
   display: inline-flex;
@@ -152,6 +164,7 @@ button { color: inherit; cursor: pointer; }
 }
 .account-btn:hover { color: #fff; }
 .account-btn:hover .account-avatar { border-color: #747d94; background: #454d62; }
+.account-btn:disabled { cursor: wait; opacity: .72; }
 
 #storageWarning {
   margin: 14px clamp(16px, 1.2vw, 20px) 0;
@@ -405,6 +418,20 @@ button { color: inherit; cursor: pointer; }
 .slot.empty:hover .slot-add-affordance, .slot.empty:focus-visible .slot-add-affordance, .slot.empty.drag-over .slot-add-affordance { opacity: 1; transform: scale(1); }
 .slot.assigned { align-items: flex-start; background: var(--slot-bg, #49307c); color: var(--slot-ink, #fff); }
 .slot.assigned:hover { filter: brightness(1.13) saturate(1.06); }
+.subject-watermark {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  z-index: 0;
+  color: currentColor;
+  opacity: .12;
+  pointer-events: none;
+  user-select: none;
+}
+.subject-watermark svg, .subject-watermark img { display: block; width: 32px; height: 32px; object-fit: contain; }
+.subject-watermark svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.subject-watermark-python img { width: 34px; height: 34px; }
+.slot .teacher, .slot .subject, .slot .merged, .slot .shared-participants, .slot-missing { position: relative; z-index: 1; }
 .slot .teacher { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 780; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .slot .subject { max-width: 100%; overflow: hidden; font-size: 11px; line-height: 1.25; opacity: .88; text-overflow: ellipsis; white-space: nowrap; }
 .slot .merged { max-width: 100%; color: inherit; font-size: 9px; font-weight: 750; line-height: 1.2; opacity: .82; }
@@ -569,7 +596,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .topbar { flex-wrap: wrap; gap: 10px 22px; }
   .brand { margin-right: auto; }
   .nav { order: 3; width: 100%; min-height: 44px; }
-  .nav button { flex: 1; }
+  .nav button { flex: 0 0 auto; min-width: clamp(80px, 25vw, 120px); }
   .top-actions { margin-left: 0; }
   .scheduler-layout { grid-template-columns: 205px minmax(0, 1fr); gap: 13px; }
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -577,15 +604,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .day-controls { justify-content: flex-start; }
 }
 @media (max-width: 700px) {
-  .topbar { min-height: 0; padding: 12px 14px 8px; }
-  .brand { gap: 10px; }
+  .topbar {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px 14px 8px;
+  }
+  .brand { grid-column: 1; grid-row: 1; gap: 10px; margin-right: 0; }
   .logo { width: 38px; height: 38px; border-radius: 11px; font-size: 13px; }
   .brand h1 { font-size: 16px; }
-  .top-actions { gap: 10px; }
-  .cloud-status { max-width: 190px; overflow: hidden; font-size: 10px; text-overflow: ellipsis; }
+  .top-actions { display: contents; }
+  .account-btn { grid-column: 2; grid-row: 1; justify-self: end; }
+  .cloud-status { grid-column: 1 / -1; grid-row: 2; max-width: 100%; overflow: hidden; font-size: 10px; text-overflow: ellipsis; }
   .account-btn, .account-avatar { min-height: 36px; }
   .account-avatar { width: 36px; height: 36px; }
-  .nav { gap: 2px; }
+  .nav { grid-column: 1 / -1; grid-row: 3; order: 0; gap: 2px; width: 100%; }
   .nav button { min-height: 39px; padding: 0 9px; font-size: 12px; }
   .scheduler-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px 12px; }
   .faculty-rail { min-height: 0; padding: 12px; }
@@ -619,7 +653,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .manage-wrap { padding: 14px; }
 }
 @media (max-width: 420px) {
-  .cloud-status { max-width: 125px; }
+  .cloud-status { max-width: 100%; }
   .day-pills button { min-width: 31px; font-size: 11px; }
   .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { min-height: 42px; }

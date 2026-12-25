@@ -131,7 +131,7 @@ Implemented on `feature/modular-architecture-refactor`:
 - [x] Refine responsive summary, faculty rail, grid scrolling, manage lists, settings cards, forms and dialogs.
 - [x] Preserve sticky time and batch headers with explicit stacking order.
 - [x] Add keyboard focus containment to modal dialogs and preserve focus restoration.
-- [x] Preserve admin-only settings visibility even when setting-card layout styles are active.
+- [x] Restrict Settings navigation and privileged settings actions to admins without exposing them while Firebase access is pending.
 
 Automated coverage added for empty days, incomplete/missing references, merged placement counting and session-vs-placement totals.
 

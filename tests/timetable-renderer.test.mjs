@@ -12,7 +12,7 @@ function setup(overrides = {}) {
     ...overrides
   };
   const faculty = id => id ? ({id,name:"Teacher & Co"}) : null;
-  const subject = id => id ? ({id,name:"Analytics"}) : null;
+  const subject = id => state.subjects.find(item => item.id === id) || null;
   return {
     state, day:DAYS[0], times:TIMES, selectedCells:[], compactMode:false, mergeMode:false,
     canEdit:()=>true,
@@ -41,6 +41,20 @@ test("renders assigned sessions with escaped labels and remove action for admins
   assert.match(html, /Teacher &amp; Co/);
   assert.match(html, /data-remove="s1"/);
   assert.match(html, /<details class="slot-actions">/);
+});
+
+test("uses the Python logo for Python variants and a database icon for SQL", () => {
+  const args=setup({
+    subjects:[{id:"python",name:"Python"},{id:"advanced-python",name:"Advanced Python"},{id:"sql",name:"SQL"}],
+    sessions:[
+      {id:"s1",day:DAYS[0],time:0,facultyId:"f1",subjectId:"python",batchIds:["b1"]},
+      {id:"s2",day:DAYS[0],time:1,facultyId:"f1",subjectId:"advanced-python",batchIds:["b1"]},
+      {id:"s3",day:DAYS[0],time:2,facultyId:"f1",subjectId:"sql",batchIds:["b1"]}
+    ]
+  });
+  const html=renderTimetableMarkup(args);
+  assert.equal((html.match(/class="subject-watermark subject-watermark-python" aria-hidden="true"><img src="\.\/assets\/python-logo-only\.svg"/g)||[]).length,2);
+  assert.match(html, /class="subject-watermark subject-watermark-database" aria-hidden="true"><svg/);
 });
 
 test("merges adjacent batches into one row-spanning timetable cell", () => {
@@ -93,6 +107,7 @@ test("renders empty slots as keyboard-operable buttons with contextual accessibl
   assert.match(html, /<button type="button" class="slot empty/);
   assert.match(html, /aria-label="Add class to Batch &lt;One&gt; at 11 AM–12 PM"/);
   assert.match(html, /class="slot-add-affordance" aria-hidden="true">\+/);
+  assert.doesNotMatch(html, /subject-watermark/);
 });
 
 test("exposes assigned slots to keyboard users with descriptive labels", () => {

@@ -7,18 +7,18 @@
 
 <link rel="stylesheet" href="./css/app.css">
 </head>
-<body>
+<body class="access-pending">
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="logo">DDA</div><div><h1>Faculty Scheduler</h1></div></div>
     <nav class="nav" aria-label="Main navigation">
       <button class="active" data-view="timetable" type="button">Timetable</button>
       <button data-view="manage" id="manageNav" class="admin-only" hidden type="button">Manage</button>
-      <button data-view="settings" type="button">Settings</button>
+      <button data-view="settings" id="settingsNav" class="admin-only" hidden type="button">Settings</button>
     </nav>
     <div class="top-actions">
       <span class="cloud-status" id="cloudStatus" data-state="pending">Connecting to shared timetable…</span>
-      <button class="account-btn" id="adminAuthBtn" type="button" aria-label="Sign in with the DDA admin account" title="Sign in with the DDA admin account"><span class="account-avatar" aria-hidden="true">A</span><span class="account-action-text">Log in</span></button>
+      <button class="account-btn" id="adminAuthBtn" type="button" aria-label="Checking sign-in status" title="Checking sign-in status" disabled><span class="account-avatar" aria-hidden="true">…</span><span class="account-action-text">Checking…</span></button>
     </div>
   </header>
 
@@ -31,7 +31,7 @@
           <strong>Faculty</strong>
           <button class="add-faculty-btn admin-only" id="addFacultyBtn" type="button" aria-label="Add faculty" title="Add faculty" hidden>+</button>
         </div>
-        <p class="faculty-hint" id="facultyHint">View-only access · sign in to assign faculty</p>
+        <p class="faculty-hint" id="facultyHint">Checking account and timetable access…</p>
         <div class="faculty-list" id="facultyTiles"></div>
       </aside>
       <section class="timetable-main" aria-label="Weekly timetable">
@@ -51,7 +51,7 @@
             </div>
           </div>
         </div>
-        <span class="sr-only" id="syncNote">Shared timetable · updates automatically across devices</span>
+        <span class="sr-only" id="syncNote">Checking account and shared timetable status…</span>
         <div class="summary" id="summary"></div>
         <div class="grid-wrap">
           <div id="tableHost"></div>
@@ -132,23 +132,37 @@ function renderCloudStatus() {
 }
 function updateAccessUI() {
   const editable = canEdit();
+  const authReady = cloudState.auth.initialized;
+  const accessResolved = authReady && cloudState.database.initialized;
+  document.body.classList.toggle('access-pending', !accessResolved);
   document.querySelectorAll('.admin-only').forEach(node => { node.hidden = !editable; });
-  $('adminAuthBtn').querySelector('.account-avatar').textContent = getAccountInitial(currentAuthUser);
-  const authAction = !currentAuthUser
-    ? 'Sign in with the DDA admin account'
-    : isAdmin
-      ? 'Sign out of admin account'
-      : 'Sign out of this unauthorized account';
+  $('adminAuthBtn').disabled = !authReady;
+  $('adminAuthBtn').querySelector('.account-avatar').textContent = authReady ? getAccountInitial(currentAuthUser) : '…';
+  const authAction = !authReady
+    ? 'Checking sign-in status'
+    : !currentAuthUser
+      ? 'Sign in with the DDA admin account'
+      : isAdmin
+        ? 'Sign out of admin account'
+        : 'Sign out of this unauthorized account';
   $('adminAuthBtn').setAttribute('aria-label', authAction);
-  $('adminAuthBtn').querySelector('.account-action-text').textContent = currentAuthUser ? 'Log out' : 'Log in';
-  $('adminAuthBtn').title = isAdmin ? (currentAuthUser?.email || authAction) : authAction;
-  $('facultyHint').textContent = editable
-    ? 'Drag a faculty onto a slot'
-    : 'View-only access · sign in to assign faculty';
-  if (!editable && !$('view-manage').hidden) switchView('timetable');
-  $('syncNote').textContent = editable
-    ? 'Admin mode · changes sync automatically to all connected devices'
-    : 'View-only · the shared timetable updates automatically';
+  $('adminAuthBtn').querySelector('.account-action-text').textContent = !authReady ? 'Checking…' : currentAuthUser ? 'Log out' : 'Log in';
+  $('adminAuthBtn').title = authReady && isAdmin ? (currentAuthUser?.email || authAction) : authAction;
+  $('facultyHint').textContent = !accessResolved
+    ? 'Checking account and timetable access…'
+    : editable
+      ? 'Drag a faculty onto a slot'
+      : isAdmin
+        ? 'Admin signed in · waiting for shared timetable connection'
+        : 'View-only access · sign in to assign faculty';
+  if (!editable && (!$('view-manage').hidden || !$('view-settings').hidden)) switchView('timetable');
+  $('syncNote').textContent = !accessResolved
+    ? 'Checking account and shared timetable status…'
+    : editable
+      ? 'Admin mode · changes sync automatically to all connected devices'
+      : isAdmin
+        ? 'Admin signed in · changes are disabled until the shared timetable connection is restored'
+        : 'View-only · the shared timetable updates automatically';
   renderTimetable();
   if (editable) renderManage();
 }
@@ -411,8 +425,8 @@ $('modalBackdrop').addEventListener('click', e=>{ if(e.target===$('modalBackdrop
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
 
 function switchView(view) {
-  if (view === 'manage' && !canEdit()) {
-    notify('Manage is available only to the signed-in admin.');
+  if ((view === 'manage' || view === 'settings') && !canEdit()) {
+    notify(`Only the signed-in admin can access ${view === 'manage' ? 'Manage' : 'Settings'}.`);
     view = 'timetable';
   }
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
