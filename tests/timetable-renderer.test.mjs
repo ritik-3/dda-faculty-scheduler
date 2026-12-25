@@ -68,3 +68,24 @@ test("counts each scheduled session for every participating batch", () => {
   assert.match(html, /Batch Two<span class="batch-meta">1\/2 classes<\/span>/);
   assert.match(html, /Batch Three<span class="batch-meta">1\/2 classes<\/span>/);
 });
+
+test("renders empty slots as keyboard-operable buttons with contextual accessible names", () => {
+  const html=renderTimetableMarkup(setup());
+  assert.match(html, /<button type="button" class="slot empty/);
+  assert.match(html, /aria-label="Add class to Batch &lt;One&gt; at 11 AM–12 PM"/);
+  assert.match(html, /class="slot-add-affordance" aria-hidden="true">\+/);
+});
+
+test("exposes assigned slots to keyboard users with descriptive labels", () => {
+  const args=setup({sessions:[{id:"s1",day:DAYS[0],time:0,facultyId:"f1",subjectId:"sub1",batchIds:["b1"]}]});
+  const html=renderTimetableMarkup(args);
+  assert.match(html, /role="button" tabindex="0"/);
+  assert.match(html, /aria-label="Batch &lt;One&gt;, 11 AM–12 PM: Teacher &amp; Co, Analytics"/);
+});
+
+test("labels missing faculty and subject explicitly on incomplete sessions", () => {
+  const args=setup({sessions:[{id:"s-incomplete",day:DAYS[0],time:0,facultyId:null,subjectId:null,batchIds:["b1"]}]});
+  const html=renderTimetableMarkup(args);
+  assert.match(html, /Faculty not assigned/);
+  assert.match(html, /Subject not selected/);
+});
