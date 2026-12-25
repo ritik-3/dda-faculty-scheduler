@@ -265,7 +265,6 @@ body{
   }
 }
 
-
 /* Phase 2 — clearer timetable context and compact faculty information. */
 .day-pills button{
   min-width:40px;
@@ -275,9 +274,7 @@ body{
   outline:3px solid #b7afff;
   outline-offset:2px;
 }
-.summary{
-  grid-template-columns:repeat(3,minmax(0,1fr));
-}
+.summary{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stat{
   display:flex;
   align-items:center;
@@ -292,10 +289,7 @@ body{
   font-size:20px;
   font-variant-numeric:tabular-nums;
 }
-.stat span{
-  font-size:10px;
-  font-weight:600;
-}
+.stat span{font-size:10px;font-weight:600}
 .faculty-list{gap:6px}
 .faculty-tile{
   padding:8px 10px 8px 11px;
@@ -306,22 +300,11 @@ body{
 .faculty-tile[draggable="true"]{cursor:grab}
 .faculty-tile[draggable="true"]:active{cursor:grabbing}
 .faculty-name{font-size:12px;line-height:1.35}
-.faculty-subjects{
-  margin-top:3px;
-  line-height:1.45;
-  overflow-wrap:anywhere;
-}
-.faculty-status{
-  margin-top:5px;
-  color:var(--muted);
-  font-size:9px;
-  font-weight:650;
-}
+.faculty-subjects{margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+.faculty-status{margin-top:5px;color:var(--muted);font-size:9px;font-weight:650}
 .faculty-status.busy{color:#98721c}
 .faculty-legend{gap:5px 9px}
-@media(max-width:850px){
-  .faculty-list{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
+@media(max-width:850px){.faculty-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){
   .summary{grid-template-columns:1fr;gap:5px}
   .stat{min-height:42px;padding:7px 9px}
