@@ -60,13 +60,18 @@ export function renderTimetableMarkup({
         const merged = session.batchIds.length > 1;
         const background = incomplete ? '#f0f1f5' : merged ? '#fff0c8' : palette[0];
         const ink = incomplete ? '#646a7a' : merged ? '#795800' : palette[1];
-        html += `<td ${rowSpan > 1 ? `rowspan="${rowSpan}"` : ''}><div class="slot assigned ${selected ? 'selected' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" data-sid="${escape(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace">
-          <span class="teacher">${escape(teacher?.name || 'Unassigned')}</span><span class="subject">${escape(course?.name || 'Choose subject')}</span>
+        const teacherName = teacher?.name || 'Unassigned';
+        const subjectName = course?.name || 'Choose subject';
+        const accessibleLabel = `${batch.name}, ${slot.label}: ${teacherName}, ${subjectName}${merged ? `, shared across ${session.batchIds.length} batches` : ''}`;
+        html += `<td ${rowSpan > 1 ? `rowspan="${rowSpan}"` : ''}><div class="slot assigned ${selected ? 'selected' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" data-sid="${escape(session.id)}" style="--slot-bg:${background};--slot-ink:${ink}" title="Click to edit or replace" role="button" tabindex="0" aria-label="${escape(accessibleLabel)}">
+          <span class="teacher">${escape(teacherName)}</span><span class="subject">${escape(subjectName)}</span>
+          ${!session.facultyId ? '<span class="slot-missing">Faculty not assigned</span>' : ''}
+          ${!session.subjectId ? '<span class="slot-missing">Subject not selected</span>' : ''}
           ${merged ? `<span class="merged">Shared · ${session.batchIds.length} batches</span>` : ''}
           ${canEdit() ? `<button type="button" class="remove" title="Remove class" aria-label="Remove class" data-remove="${escape(session.id)}">×</button>` : ''}</div></td>`;
       } else {
-        const actionLabel = canEdit() ? 'Add class' : 'Empty time slot';
-        html += `<td><div class="slot empty ${selected ? 'drag-over' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" title="${actionLabel}" aria-label="${actionLabel}">${mergeMode ? 'Select' : '＋'}</div></td>`;
+        const actionLabel = canEdit() ? `Add class to ${batch.name} at ${slot.label}` : `Empty time slot: ${batch.name} at ${slot.label}`;
+        html += `<td><button type="button" class="slot empty ${selected ? 'drag-over' : ''}" data-bid="${escape(batch.id)}" data-time="${time}" title="${actionLabel}" aria-label="${actionLabel}"><span class="slot-add-affordance" aria-hidden="true">${mergeMode ? 'Select' : '+'}</span></button></td>`;
       }
     });
     html += '</tr>';
