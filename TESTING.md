@@ -117,3 +117,36 @@ Remaining external verification is still required: the workflow does not exercis
 
 - [x] Add a Realtime Database rules example with public read and admin-UID-only writes for `scheduler/state`.
 - [x] Add a regression test that parses the rules example and checks its configured admin UID allowlist.
+
+
+## Phases 5–7 — metrics, responsive refinement, and management/settings UI
+
+Implemented on `feature/modular-architecture-refactor`:
+
+- [x] Add pure placement metrics separating session records, complete batch placements, incomplete placements, and empty required placements.
+- [x] Count a shared session once per participating batch placement while retaining one planned session record.
+- [x] Treat incomplete occupied placements separately from empty required placements.
+- [x] Keep conflict prevention in the existing assignment/backup validation paths; the summary does not introduce a second conflict engine.
+- [x] Align batch-row labels with complete, incomplete, and empty placement counts.
+- [x] Refine responsive summary, faculty rail, grid scrolling, manage lists, settings cards, forms and dialogs.
+- [x] Preserve sticky time and batch headers with explicit stacking order.
+- [x] Add keyboard focus containment to modal dialogs and preserve focus restoration.
+- [x] Preserve admin-only settings visibility even when setting-card layout styles are active.
+
+Automated coverage added for empty days, incomplete/missing references, merged placement counting and session-vs-placement totals.
+
+Browser acceptance still required before marking Phases 5–7 complete:
+- [ ] Reconcile all four summary metrics against the visible grid on a day with complete, incomplete, merged and empty placements.
+- [ ] Confirm a conflict attempt is rejected by the existing validation and no metric double-counts it.
+- [ ] Test simultaneous vertical and horizontal timetable scrolling at desktop, tablet and mobile widths.
+- [ ] Confirm time headers, batch names and top-left corner remain readable and correctly layered while scrolling.
+- [ ] Test normal and compact density at all target widths.
+- [ ] Confirm viewer accounts cannot see or activate Manage, Import, Demo or Reset controls.
+- [ ] Test faculty/batch/subject create, edit and remove flows.
+- [ ] Test faculty availability editor across all six weekdays.
+- [ ] Test backup export, invalid import rejection, valid import and pre-import backup.
+- [ ] Test demo/reset confirmation flows without performing destructive actions against production data.
+- [ ] Verify keyboard focus stays inside dialogs, Escape closes, and focus returns to the invoking control.
+- [ ] Verify reduced-motion preference and touch affordances.
+
+No Firebase schema, authentication, scheduling rules, backup format, copy semantics or production deployment changes are part of these phases.
